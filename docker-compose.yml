@@ -1,0 +1,44 @@
+# Firmus Atlas — infraestrutura local e de deploy por cliente.
+# Uso em dev: `docker compose up -d db` (ou `podman run`, veja o README).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-atlas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atlas}
+      POSTGRES_DB: ${POSTGRES_DB:-firmus_atlas}
+    ports:
+      - '127.0.0.1:${DB_PORT:-54340}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-atlas}']
+      interval: 5s
+      retries: 10
+
+  api:
+    profiles: ['full']
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-atlas}:${POSTGRES_PASSWORD:-atlas}@db:5432/${POSTGRES_DB:-firmus_atlas}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080}
+      DEFAULT_TENANT_SLUG: ${DEFAULT_TENANT_SLUG:-serraria-pro}
+      NODE_ENV: production
+    volumes:
+      - uploads:/app/apps/api/uploads
+
+  web:
+    profiles: ['full']
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - '${WEB_PORT:-8080}:80'
+
+volumes:
+  pgdata:
+  uploads:

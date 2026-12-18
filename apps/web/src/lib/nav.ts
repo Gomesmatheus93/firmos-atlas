@@ -1,0 +1,77 @@
+import {
+  BarChart3,
+  Boxes,
+  DoorOpen,
+  Factory,
+  Hammer,
+  LayoutDashboard,
+  Package,
+  Settings,
+  ShoppingCart,
+  Trees,
+  Truck,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
+import type { ModuleKey, Resource } from '@atlas/shared';
+import type { TenantConfig } from './types';
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  resource: Resource;
+  module?: ModuleKey;
+  badgeKey?: string;
+}
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+/** Menu na ordem da referência. Rótulos dos módulos vêm do SETOR do tenant. */
+export function buildNav(t: TenantConfig): NavGroup[] {
+  const L = t.vertical.labels.modules;
+  return [
+    { label: 'Menu principal', items: [{ to: '/', label: 'Visão geral', icon: LayoutDashboard, resource: 'dashboard' }] },
+    {
+      label: 'Operação',
+      items: [
+        { to: '/compras', label: L.compras, icon: Trees, resource: 'compras', module: 'compras' },
+        { to: '/catalogo', label: L.catalogo, icon: DoorOpen, resource: 'catalogo', module: 'catalogo' },
+        { to: '/producao', label: L.producao, icon: Factory, resource: 'producao', module: 'producao', badgeKey: 'producao' },
+        { to: '/estoque/materia-prima', label: L.estoque_mp, icon: Boxes, resource: 'estoque_mp', module: 'estoque_mp', badgeKey: 'estoque_mp' },
+        { to: '/estoque/acabados', label: L.estoque_acabados, icon: Package, resource: 'estoque_acabados', module: 'estoque_acabados', badgeKey: 'estoque_acabados' },
+        { to: '/vendas', label: L.vendas, icon: ShoppingCart, resource: 'vendas', module: 'vendas', badgeKey: 'vendas' },
+      ],
+    },
+    {
+      label: 'Serviços',
+      items: [
+        { to: '/entregas', label: L.entregas, icon: Truck, resource: 'entregas', module: 'entregas', badgeKey: 'entregas' },
+        { to: '/instalacoes', label: L.instalacoes, icon: Hammer, resource: 'instalacoes', module: 'instalacoes', badgeKey: 'instalacoes' },
+      ],
+    },
+    {
+      label: 'Administração',
+      items: [
+        { to: '/financeiro', label: L.financeiro, icon: Wallet, resource: 'financeiro', module: 'financeiro', badgeKey: 'financeiro' },
+        { to: '/relatorios', label: L.relatorios, icon: BarChart3, resource: 'relatorios', module: 'relatorios' },
+        { to: '/configuracoes', label: 'Configurações', icon: Settings, resource: 'configuracoes' },
+      ],
+    },
+  ];
+}
+
+export function visibleNav(t: TenantConfig, can: (r: Resource) => boolean): NavGroup[] {
+  return buildNav(t)
+    .map((g) => ({ ...g, items: g.items.filter((i) => can(i.resource)) }))
+    .filter((g) => g.items.length > 0);
+}
+
+/** Formata número de documento conforme a numeração configurada (ex.: PED-00042). */
+export function docNumber(t: TenantConfig | null, kind: 'order' | 'purchase' | 'production', n: number | null | undefined): string {
+  if (n === null || n === undefined) return '—';
+  const cfg = t?.settings.numbering[kind] ?? { prefix: '', padding: 5 };
+  return `${cfg.prefix}${String(n).padStart(cfg.padding, '0')}`;
+}
