@@ -65,6 +65,14 @@ async function main() {
   await seedBusinessData(a.id, { scale: 1, seed: 42 });
   await seedBusinessData(b.id, { scale: 0.5, seed: 7 });
 
+  // O seed roda "hoje": alinha as datas das movimentações às datas históricas dos documentos
+  console.log('→ Ajustando datas históricas de movimentações...');
+  await prisma.$executeRaw`UPDATE "RawMaterialMovement" m SET "createdAt" = p."receivedAt" FROM "Purchase" p WHERE m."refType" = 'PURCHASE' AND m."refId" = p.id AND p."receivedAt" IS NOT NULL`;
+  await prisma.$executeRaw`UPDATE "RawMaterialMovement" m SET "createdAt" = o."startedAt" FROM "ProductionOrder" o WHERE m."refType" = 'PRODUCTION' AND m."refId" = o.id AND o."startedAt" IS NOT NULL`;
+  await prisma.$executeRaw`UPDATE "FinishedGoodMovement" m SET "createdAt" = COALESCE(o."finishedAt", o."startedAt") FROM "ProductionOrder" o WHERE m."refType" = 'PRODUCTION' AND m."refId" = o.id AND o."startedAt" IS NOT NULL`;
+  await prisma.$executeRaw`UPDATE "FinishedGoodMovement" m SET "createdAt" = COALESCE(o."approvedAt", m."createdAt") FROM "SalesOrder" o WHERE m."type" IN ('RESERVA', 'LIBERACAO_RESERVA') AND m."refId" = o.id`;
+  await prisma.$executeRaw`UPDATE "ProductionLoss" l SET "createdAt" = COALESCE(o."finishedAt", o."startedAt", l."createdAt") FROM "ProductionOrder" o WHERE l."orderId" = o.id`;
+
   console.log('✔ Seed concluído.');
   console.log('  Serraria Pro → http://localhost:5173/login?empresa=serraria-pro  (admin@serraria.com / admin123)');
   console.log('  Verde Vale   → http://localhost:5173/login?empresa=verde-vale    (admin@serraria.com / admin123)');

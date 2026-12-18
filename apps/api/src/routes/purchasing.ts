@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { purchaseReceiveSchema, purchaseSchema, rawAdjustSchema, rawStockSettingsSchema, supplierSchema } from '@atlas/shared';
-import { guard } from '../context';
+import { guard, guardAny } from '../context';
 import { D } from '../db';
 import { businessRule, notFound } from '../errors';
 import { audit } from '../lib/audit';
@@ -34,7 +34,7 @@ export async function purchasingRoutes(app: FastifyInstance) {
     });
     return { data, total, page: q.page, pageSize: q.pageSize };
   });
-  app.get('/suppliers/options', { preHandler: guard('compras') }, async (req) =>
+  app.get('/suppliers/options', { preHandler: guardAny(['compras', 'financeiro', 'relatorios']) }, async (req) =>
     req.ctx.db.supplier.findMany({ where: { deletedAt: null }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
   );
   app.post('/suppliers', { preHandler: guard('compras', 'write') }, async (req) => {

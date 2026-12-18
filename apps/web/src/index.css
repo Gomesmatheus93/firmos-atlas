@@ -9,6 +9,11 @@
  */
 @layer base {
   :root {
+    /* séries de gráfico (paleta categórica validada p/ daltonismo, slots 1–3) */
+    --viz-1: #257de0;
+    --viz-2: #f47230;
+    --viz-3: #00b894;
+    --viz-grid: #e7e5e4;
     --radius: 0.625rem;
     --background: 36 20% 98%;
     --foreground: 24 10% 10%;
@@ -51,6 +56,10 @@
   }
 
   .dark {
+    --viz-1: #338ced;
+    --viz-2: #e76624;
+    --viz-3: #00a888;
+    --viz-grid: #2a2725;
     --background: 24 10% 6%;
     --foreground: 30 15% 94%;
     --card: 24 9% 9%;

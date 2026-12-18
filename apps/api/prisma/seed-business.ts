@@ -88,7 +88,7 @@ export async function seedPurchasing(db: TenantDb, who: Who, r: Rng, scale: numb
           const w = r.pick(woods);
           const form = r.pick(['TABUA', 'PRANCHA', 'VIGA', 'CAIBRO']);
           const dims = { TABUA: [2.5, 30, 3], PRANCHA: [5, 30, 4], VIGA: [6, 16, 5], CAIBRO: [5, 7, 4] }[form] as number[];
-          const pieces = r.int(60, 220);
+          const pieces = r.int(18, 60);
           const volume = Math.round((dims[0]! / 100) * (dims[1]! / 100) * dims[2]! * pieces * 1000) / 1000;
           const drift = 1 + (11 - ago) * 0.006; // leve alta de preço ao longo do ano
           return { materialId: w.id, form, thicknessCm: dims[0], widthCm: dims[1], lengthM: dims[2], quantity: pieces, volume, unitPrice: Math.round((WOOD_PRICES[w.name] ?? 2000) * drift * (0.95 + r.next() * 0.1)) };
@@ -210,4 +210,7 @@ export async function seedBusinessData(tenantId: string, opts: { scale: number; 
   await seedSales(db, who, r, opts.scale);
   console.log(`→ [${tenantId}] agenda de entregas e instalações...`);
   await seedFieldServices(db, who, r);
+  console.log(`→ [${tenantId}] financeiro (despesas e baixas)...`);
+  const { seedFinance } = await import('./seed-finance');
+  await seedFinance(db, who, r, opts.scale);
 }

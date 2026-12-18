@@ -4,6 +4,7 @@ import { accountSchema, categorySchema, employeeSchema, materialSchema } from '@
 import { guard } from '../context';
 import { badRequest, notFound } from '../errors';
 import { audit } from '../lib/audit';
+import { accountBalances } from '../services/finance';
 import { contains, orderBy, pageArgs, parseList } from '../lib/http';
 
 /** Cadastros auxiliares: funcionários, materiais (espécies/insumos), categorias e contas financeiras. */
@@ -128,22 +129,7 @@ export async function registryRoutes(app: FastifyInstance) {
   });
 
   // ── Contas / caixas ──
-  app.get('/finance/accounts', { preHandler: guard() }, async (req) => {
-    const accounts = await req.ctx.db.financialAccount.findMany({ orderBy: { name: 'asc' } });
-    const sums = await req.ctx.db.payment.groupBy({ by: ['accountId'], _sum: { total: true } });
-    // entradas (receber) e saídas (pagar) por conta
-    const byKind = await req.ctx.db.$queryRaw<{ accountId: string; kind: string; total: number }[]>`
-      SELECT p."accountId", t."kind"::text AS kind, COALESCE(SUM(p."total"),0)::float AS total
-      FROM "Payment" p JOIN "FinancialTitle" t ON t.id = p."titleId"
-      WHERE p."tenantId" = ${req.ctx.tenantId}
-      GROUP BY p."accountId", t."kind"`;
-    void sums;
-    return accounts.map((a) => {
-      const inflow = byKind.filter((x) => x.accountId === a.id && x.kind === 'RECEBER').reduce((s, x) => s + x.total, 0);
-      const outflow = byKind.filter((x) => x.accountId === a.id && x.kind === 'PAGAR').reduce((s, x) => s + x.total, 0);
-      return { ...a, inflow, outflow, balance: a.initialBalance.toNumber() + inflow - outflow };
-    });
-  });
+  app.get('/finance/accounts', { preHandler: guard() }, async (req) => accountBalances(req.ctx.db, req.ctx.tenantId));
   app.post('/finance/accounts', { preHandler: guard('financeiro', 'write') }, async (req) => {
     const b = accountSchema.parse(req.body);
     const a = await req.ctx.db.financialAccount.create({ data: { ...b, tenantId: req.ctx.tenantId } });

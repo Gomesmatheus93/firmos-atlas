@@ -21,5 +21,6 @@ export const ROUTES: AppRoute[] = [
   { path: '/imprimir/pedido/:id', resource: 'vendas', bare: true, Component: lazy(() => import('./pages/print/order')) },
   { path: '/entregas', resource: 'entregas', Component: lazy(() => import('./pages/deliveries')) },
   { path: '/instalacoes', resource: 'instalacoes', Component: lazy(() => import('./pages/installations')) },
+  { path: '/financeiro', resource: 'financeiro', Component: lazy(() => import('./pages/finance')) },
   { path: '/configuracoes', resource: 'configuracoes', Component: lazy(() => import('./pages/settings')) },
 ];
