@@ -63,7 +63,7 @@ export default function CatalogPage() {
   const canWrite = can('catalogo', 'write');
   const [params, setParams] = useSearchParams();
   const [view, setView] = useState<'table' | 'grid'>(() => (localStorage.getItem('atlas.catalog.view') as 'table' | 'grid') ?? 'table');
-  const state = useListState({ sort: 'name', dir: 'asc' });
+  const state = useListState({ sort: 'name', dir: 'asc', search: params.get('busca') ?? undefined });
   const { data, isLoading } = useList<ProductRow>('products', '/products', state);
   const [editing, setEditing] = useState<{ id: string | null } | null>(null);
   const confirm = useConfirm();

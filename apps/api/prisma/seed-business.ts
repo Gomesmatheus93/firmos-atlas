@@ -58,6 +58,9 @@ const SUPPLIERS = [
   { name: 'Madeiras Certificadas Xingu', document: '60.746.948/0001-12', city: 'Alta Floresta', state: 'MT', contactName: 'Daniel Rosa', phone: '66994678901' },
 ];
 
+/** Nunca no futuro: limita a data a 1 hora atrás. */
+const past = (d: Date) => (d.getTime() > Date.now() - 36e5 ? new Date(Date.now() - 36e5) : d);
+
 export async function seedPurchasing(db: TenantDb, who: Who, r: Rng, scale: number) {
   const v = getVertical('serraria');
   for (const m of v.suggestedMaterials) {
@@ -184,7 +187,7 @@ export async function seedCatalogProduction(db: TenantDb, who: Who, r: Rng, scal
     await moveProductionOrder(db, who, op.id, 'EM_PRODUCAO');
     if (target === 'ACABAMENTO' || target === 'CONCLUIDA') await moveProductionOrder(db, who, op.id, target);
     const started = addDays(created, r.int(0, 3));
-    await db.productionOrder.update({ where: { id: op.id }, data: { startedAt: started, ...(target === 'CONCLUIDA' ? { finishedAt: addDays(started, r.int(2, 9)) } : {}) } });
+    await db.productionOrder.update({ where: { id: op.id }, data: { startedAt: past(started), ...(target === 'CONCLUIDA' ? { finishedAt: past(addDays(started, r.int(2, 9))) } : {}) } });
     if (target === 'EM_PRODUCAO') {
       const steps = await db.productionStep.findMany({ where: { orderId: op.id }, orderBy: { position: 'asc' } });
       for (const s of steps.slice(0, r.int(1, 2))) await db.productionStep.update({ where: { id: s.id }, data: { done: true, doneAt: new Date(), doneByName: who.userName } });

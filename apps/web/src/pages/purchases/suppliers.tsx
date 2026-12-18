@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -34,7 +35,8 @@ export interface SupplierRow {
 export function SuppliersTab() {
   const { can } = useAuth();
   const canWrite = can('compras', 'write');
-  const state = useListState({ sort: 'name', dir: 'asc' });
+  const [params] = useSearchParams();
+  const state = useListState({ sort: 'name', dir: 'asc', search: params.get('busca') ?? undefined });
   const { data, isLoading } = useList<SupplierRow>('suppliers', '/suppliers', state);
   const [editing, setEditing] = useState<SupplierRow | null | 'new'>(null);
   const confirm = useConfirm();

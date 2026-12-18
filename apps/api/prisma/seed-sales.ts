@@ -74,6 +74,9 @@ async function seedCustomers(db: TenantDb, who: Who, r: Rng, scale: number, city
   }
 }
 
+/** Nunca no futuro: limita a data a 1 hora atrás. */
+const past = (d: Date) => (d.getTime() > Date.now() - 36e5 ? new Date(Date.now() - 36e5) : d);
+
 /** Compra e recebe o que faltar para produzir (reposição "emergencial" do seed). */
 async function ensureSupply(db: TenantDb, who: Who, r: Rng, productId: string, qty: number, h: number | null, w: number | null, date: Date) {
   const reqs = await requirementsFor(db, productId, qty, h, w);
@@ -102,8 +105,8 @@ async function runOps(db: TenantDb, who: Who, r: Rng, orderId: string, target: '
     await ensureSupply(db, who, r, op.productId, op.quantity, op.customHeightCm?.toNumber() ?? null, op.customWidthCm?.toNumber() ?? null, addDays(date, -1));
     await moveProductionOrder(db, who, op.id, 'EM_PRODUCAO');
     if (target !== 'EM_PRODUCAO') await moveProductionOrder(db, who, op.id, target);
-    const started = addDays(date, r.int(0, 2));
-    await db.productionOrder.update({ where: { id: op.id }, data: { createdAt: date, startedAt: started, ...(target === 'CONCLUIDA' ? { finishedAt: addDays(started, r.int(3, 8)) } : {}) } });
+    const started = past(addDays(date, r.int(0, 2)));
+    await db.productionOrder.update({ where: { id: op.id }, data: { createdAt: date, startedAt: started, ...(target === 'CONCLUIDA' ? { finishedAt: past(addDays(started, r.int(3, 8))) } : {}) } });
   }
 }
 
@@ -125,7 +128,7 @@ export async function seedSales(db: TenantDb, who: Who, r: Rng, scale: number) {
   const today = toDateOnly(iso(new Date()))!;
   const base = 19000 * scale;
 
-  type Target = 'ORCAMENTO' | 'CANCELADO' | 'APROVADO' | 'EM_PRODUCAO' | 'PRONTO' | 'ENTREGUE' | 'CONCLUIDO';
+  type Target = 'ORCAMENTO' | 'RECUSADO' | 'CANCELADO' | 'APROVADO' | 'EM_PRODUCAO' | 'PRONTO' | 'ENTREGUE' | 'CONCLUIDO';
   const makeOrder = async (issue: Date, mi: number, forced?: { target: Target; installation: boolean }): Promise<number> => {
     const c = r.pick(customers);
     const nItems = r.int(1, 3);
@@ -180,10 +183,16 @@ export async function seedSales(db: TenantDb, who: Who, r: Rng, scale: number) {
     else target = r.pick(['ORCAMENTO', 'ORCAMENTO', 'APROVADO', 'EM_PRODUCAO', 'EM_PRODUCAO', 'PRONTO'] as Target[]);
     if (forced) target = forced.target;
     if (target === 'ENTREGUE' && !hasInstallation) target = 'CONCLUIDO';
-    const billedNow = target !== 'ORCAMENTO' && target !== 'CANCELADO' ? order.total.toNumber() : 0;
+    const billedNow = target !== 'ORCAMENTO' && target !== 'CANCELADO' && target !== 'RECUSADO' ? order.total.toNumber() : 0;
     if (target === 'ORCAMENTO') return billedNow;
+    if (target === 'RECUSADO') {
+      // orçamento recusado pelo cliente (cancelado sem nunca ter sido aprovado)
+      await cancelOrder(db, who, order.id);
+      await db.salesOrder.update({ where: { id: order.id }, data: { canceledAt: addDays(issue, r.int(3, 12)) } });
+      return 0;
+    }
 
-    const approvedAt = addDays(issue, r.int(0, 4));
+    const approvedAt = past(addDays(issue, r.int(0, 4)));
     const rawDay = addDays(approvedAt, r.int(7, 18));
     const isDone = target === 'CONCLUIDO' || target === 'ENTREGUE';
     const deliveryDay = isDone && rawDay >= addDays(today, -5) ? addDays(today, -r.int(5, 8)) : rawDay;
@@ -251,6 +260,14 @@ export async function seedSales(db: TenantDb, who: Who, r: Rng, scale: number) {
       const issue = monthsAgo(ago, day);
       if (issue > today) continue;
       billed += await makeOrder(issue, mi);
+    }
+    // orçamentos que não viraram pedido (recusados ou vencidos): conversão realista de ~55–65%
+    const lost = Math.round(r.int(3, 6) * scale);
+    for (let k = 0; k < lost; k++) {
+      const day = ago === 0 ? r.int(1, Math.max(1, today.getUTCDate() - 20)) : r.int(1, 28);
+      const issue = monthsAgo(ago, day);
+      if (issue > addDays(today, -16)) continue;
+      await makeOrder(issue, mi, { target: r.chance(0.55) ? 'ORCAMENTO' : 'RECUSADO', installation: false });
     }
   }
 

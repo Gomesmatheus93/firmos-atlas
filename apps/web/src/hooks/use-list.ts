@@ -28,10 +28,10 @@ export function useDebounced<T>(value: T, ms = 300): T {
   return v;
 }
 
-export function useListState(initial?: { sort?: string; dir?: 'asc' | 'desc'; filters?: Record<string, string | undefined>; pageSize?: number }): ListState {
+export function useListState(initial?: { sort?: string; dir?: 'asc' | 'desc'; filters?: Record<string, string | undefined>; pageSize?: number; search?: string }): ListState {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(initial?.pageSize ?? 20);
-  const [search, setSearchRaw] = useState('');
+  const [search, setSearchRaw] = useState(initial?.search ?? '');
   const q = useDebounced(search);
   const [sort, setSort] = useState<string | undefined>(initial?.sort);
   const [dir, setDir] = useState<'asc' | 'desc'>(initial?.dir ?? 'desc');
