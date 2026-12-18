@@ -39,9 +39,9 @@ export function Stat({
         </div>
       )}
       <div className="min-w-0">
-        <p className="truncate text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="text-xs font-medium leading-tight text-muted-foreground">{label}</p>
         {loading ? <Skeleton className="mt-1 h-6 w-24" /> : <p className="truncate text-lg font-semibold tabular-nums">{value}</p>}
-        {hint && <p className="truncate text-xs text-muted-foreground">{hint}</p>}
+        {hint && <p className="line-clamp-2 text-xs text-muted-foreground">{hint}</p>}
       </div>
     </Comp>
   );

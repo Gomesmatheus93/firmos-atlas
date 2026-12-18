@@ -20,6 +20,8 @@ export interface FilterChip {
   key: string;
   label: string;
   options: { value: string; label: string }[];
+  /** Rótulo da opção padrão (sem filtro). Padrão: "todos". */
+  allLabel?: string;
 }
 
 interface Props<T> {
@@ -126,7 +128,7 @@ export function DataTable<T>({
                     state.filters[f.key] && 'border-primary/40 bg-brand-50 text-primary dark:bg-brand-400/10',
                   )}
                 >
-                  <option value="">{f.label}: todos</option>
+                  <option value="">{f.label}: {f.allLabel ?? 'todos'}</option>
                   {f.options.map((o) => (
                     <option key={o.value} value={o.value}>
                       {f.label}: {o.label}
