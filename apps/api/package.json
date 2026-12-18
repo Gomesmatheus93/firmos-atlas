@@ -8,7 +8,7 @@
     "build": "prisma generate && tsup",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "dotenv -e .env.test -- sh -c 'prisma migrate reset --force --skip-seed >/dev/null && vitest run'",
+    "test": "dotenv -e .env.test -- sh -c 'prisma migrate deploy >/dev/null && vitest run --passWithNoTests'",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",

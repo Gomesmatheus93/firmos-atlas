@@ -189,9 +189,9 @@ export async function seedCatalogProduction(db: TenantDb, who: Who, r: Rng, scal
       const steps = await db.productionStep.findMany({ where: { orderId: op.id }, orderBy: { position: 'asc' } });
       for (const s of steps.slice(0, r.int(1, 2))) await db.productionStep.update({ where: { id: s.id }, data: { done: true, doneAt: new Date(), doneByName: who.userName } });
     }
-    if (target === 'CONCLUIDA' && r.chance(0.2)) {
+    if (target === 'CONCLUIDA' && r.chance(0.5)) {
       const wood = p.mainMaterialId!;
-      await db.productionLoss.create({ data: { tenantId: who.tenantId, orderId: op.id, materialId: wood, quantity: Math.round(r.next() * 30) / 1000 + 0.005, reason: r.pick(['Rachadura no corte', 'Nó solto', 'Erro de medida', 'Empeno']), deducted: false, userName: who.userName } });
+      await db.productionLoss.create({ data: { tenantId: who.tenantId, orderId: op.id, materialId: wood, quantity: Math.round((reqs.find((x) => x.materialId === wood)?.required ?? 0.1) * (0.05 + r.next() * 0.12) * 1000) / 1000 + 0.002, reason: r.pick(['Rachadura no corte', 'Nó solto', 'Erro de medida', 'Empeno']), deducted: false, userName: who.userName } });
     }
   }
 }
