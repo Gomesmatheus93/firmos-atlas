@@ -9,6 +9,8 @@ import { addDays, toDateOnly } from '../src/lib/http';
 import { createPurchase, receivePurchase } from '../src/services/purchases';
 import { moveProductionOrder, requirementsFor } from '../src/services/production';
 import { approveOrder, cancelOrder, createOrder, markOrderDelivered, onInstallationDone } from '../src/services/sales';
+import { changeDeliveryStatus, scheduleInstallation, updateDelivery, updateInstallation } from '../src/services/field-services';
+import { AppError } from '../src/errors';
 import { monthsAgo, type Rng, type Who } from './seed-business';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -123,122 +125,214 @@ export async function seedSales(db: TenantDb, who: Who, r: Rng, scale: number) {
   const today = toDateOnly(iso(new Date()))!;
   const base = 19000 * scale;
 
+  type Target = 'ORCAMENTO' | 'CANCELADO' | 'APROVADO' | 'EM_PRODUCAO' | 'PRONTO' | 'ENTREGUE' | 'CONCLUIDO';
+  const makeOrder = async (issue: Date, mi: number, forced?: { target: Target; installation: boolean }): Promise<number> => {
+    const c = r.pick(customers);
+    const nItems = r.int(1, 3);
+    const items: { productId: string; quantity: number; unitPrice: number; customHeightCm?: number | null; customWidthCm?: number | null; description: string }[] = [];
+    for (let j = 0; j < nItems; j++) {
+      const useCustom = r.chance(0.15);
+      const p = useCustom ? r.pick(custom) : j === 0 ? r.pick(doorsWindows) : r.pick(std);
+      if (items.some((i) => i.productId === p.id)) continue;
+      const bulk = ['Rodapé', 'Forro', 'Outros', 'Batente', 'Guarnição'].includes(p.category);
+      const qty = bulk ? r.int(4, 12) : r.int(1, c.type === 'PJ' ? 4 : 2);
+      const growth = 1 + mi * 0.01; // reajuste ao longo do ano
+      items.push({
+        productId: p.id,
+        quantity: qty,
+        unitPrice: Math.round(p.salePrice.toNumber() * growth),
+        description: '',
+        ...(p.isCustom ? { customHeightCm: r.pick([200, 210, 220, 230]) - (p.category === 'Janela' ? 90 : 0), customWidthCm: r.pick([70, 80, 90, 100, 120]) } : {}),
+      });
+    }
+    const ageDays = Math.round((today.getTime() - issue.getTime()) / 864e5);
+    const recent = ageDays <= 30;
+    const hasDelivery = r.chance(recent ? 0.9 : 0.75);
+    const hasInstallation = hasDelivery && items.some((i) => doorsWindows.some((d) => d.id === i.productId) || custom.some((d) => d.id === i.productId)) && (forced ? forced.installation : r.chance(recent ? 0.65 : 0.45));
+    const installments = r.pick([1, 1, 2, 3, 4]);
+    const addr = c.addresses.find((a) => !a.isDefault) ?? c.addresses[0];
+    const order = await createOrder(db, { ...who, userId: (r.chance(0.6) ? vendor : r.pick(sellers)).id }, {
+      customerId: c.id,
+      sellerId: (r.chance(0.6) ? vendor : r.pick(sellers)).id,
+      issueDate: iso(issue),
+      validUntil: iso(addDays(issue, 15)),
+      discountType: r.chance(0.3) ? 'PERCENT' : 'VALOR',
+      discountValue: r.chance(0.35) ? r.pick([3, 5, 8, 10]) : 0,
+      freight: hasDelivery ? r.pick([0, 80, 120, 150, 200]) : 0,
+      hasDelivery,
+      deliveryAddressId: hasDelivery || hasInstallation ? (addr?.id ?? null) : null,
+      hasInstallation,
+      installationValue: hasInstallation ? r.pick([250, 350, 450, 600]) : 0,
+      paymentMethod: r.pick(methods),
+      installments,
+      firstDueDays: installments === 1 ? r.pick([0, 0, 15, 30]) : 30,
+      intervalDays: 30,
+      notes: r.chance(0.3) ? r.pick(['Entregar pela manhã.', 'Cliente vai retirar a ferragem separadamente.', 'Confirmar medidas na obra antes de produzir.', 'Garantia de 12 meses contra defeitos de fabricação.']) : null,
+      items: items.map((i) => ({ ...i, customHeightCm: i.customHeightCm ?? null, customWidthCm: i.customWidthCm ?? null })),
+    });
+    await db.salesOrder.update({ where: { id: order.id }, data: { createdAt: issue } });
+
+    // destino do pedido conforme a idade
+    let target: Target;
+    if (ageDays > 50) target = r.chance(0.04) ? 'CANCELADO' : r.chance(0.03) ? 'ORCAMENTO' : 'CONCLUIDO';
+    else if (ageDays > 30) target = r.pick(['CONCLUIDO', 'CONCLUIDO', 'CONCLUIDO', 'ENTREGUE'] as Target[]);
+    else if (ageDays > 12) target = r.pick(['CONCLUIDO', 'ENTREGUE', 'ENTREGUE', 'PRONTO', 'PRONTO', 'EM_PRODUCAO'] as Target[]);
+    else target = r.pick(['ORCAMENTO', 'ORCAMENTO', 'APROVADO', 'EM_PRODUCAO', 'EM_PRODUCAO', 'PRONTO'] as Target[]);
+    if (forced) target = forced.target;
+    if (target === 'ENTREGUE' && !hasInstallation) target = 'CONCLUIDO';
+    const billedNow = target !== 'ORCAMENTO' && target !== 'CANCELADO' ? order.total.toNumber() : 0;
+    if (target === 'ORCAMENTO') return billedNow;
+
+    const approvedAt = addDays(issue, r.int(0, 4));
+    const rawDay = addDays(approvedAt, r.int(7, 18));
+    const isDone = target === 'CONCLUIDO' || target === 'ENTREGUE';
+    const deliveryDay = isDone && rawDay >= addDays(today, -5) ? addDays(today, -r.int(5, 8)) : rawDay;
+    const futureDelivery = deliveryDay > today ? iso(deliveryDay) : iso(addDays(today, r.int(1, 10)));
+    const isActive = !['CONCLUIDO', 'ENTREGUE', 'CANCELADO'].includes(target);
+    await approveOrder(db, { ...who, vertical: 'serraria' }, order.id, {
+      deliveryDate: hasDelivery && (isActive ? r.chance(0.7) : true) ? (isActive ? futureDelivery : iso(deliveryDay)) : null,
+      installationDate: hasInstallation && (isActive ? r.chance(0.5) : true) ? (isActive ? iso(addDays(toDateOnly(futureDelivery)!, r.int(1, 4))) : iso(addDays(deliveryDay, r.int(1, 5)))) : null,
+    });
+    // reescreve datas do financeiro gerado na aprovação
+    const titles = await db.financialTitle.findMany({ where: { salesOrderId: order.id }, orderBy: { installment: 'asc' } });
+    for (const t of titles) {
+      await db.financialTitle.update({ where: { id: t.id }, data: { issueDate: approvedAt, dueDate: addDays(approvedAt, order.firstDueDays + (t.installment - 1) * order.intervalDays), createdAt: approvedAt } });
+    }
+    await db.salesOrder.update({ where: { id: order.id }, data: { approvedAt } });
+    await db.delivery.updateMany({ where: { salesOrderId: order.id }, data: { createdAt: approvedAt } });
+    await db.installation.updateMany({ where: { salesOrderId: order.id }, data: { createdAt: approvedAt } });
+    await db.productionOrder.updateMany({ where: { salesOrderId: order.id }, data: { createdAt: approvedAt, dueDate: deliveryDay } });
+
+    if (target === 'CANCELADO') {
+      await cancelOrder(db, who, order.id);
+      await db.salesOrder.update({ where: { id: order.id }, data: { canceledAt: addDays(approvedAt, r.int(1, 6)) } });
+      return billedNow;
+    }
+    if (target === 'APROVADO') return billedNow;
+    if (target === 'EM_PRODUCAO') {
+      await runOps(db, who, r, order.id, r.chance(0.5) ? 'EM_PRODUCAO' : 'ACABAMENTO', approvedAt);
+      return billedNow;
+    }
+    await runOps(db, who, r, order.id, 'CONCLUIDA', approvedAt);
+    if (target === 'PRONTO') return billedNow;
+
+    // entregue / concluído
+    const deliveredAt = new Date(`${iso(deliveryDay)}T${String(r.int(8, 16)).padStart(2, '0')}:${r.pick(['00', '15', '30', '45'])}:00`);
+    const inst = await db.installation.findFirst({ where: { salesOrderId: order.id } });
+    const installDone = target === 'CONCLUIDO' && inst;
+    if (installDone) {
+      const at = addDays(deliveredAt, r.int(1, 3));
+      await db.installation.update({
+        where: { id: inst.id },
+        data: {
+          status: 'CONCLUIDA', scheduledAt: at, completedAt: new Date(at.getTime() + 5 * 36e5), customerAccepted: true, acceptedByName: c.type === 'PJ' ? 'Engenheiro responsável' : c.name, acceptedAt: new Date(at.getTime() + 5 * 36e5),
+          checklist: (inst.checklist as { label: string }[]).map((x) => ({ ...x, done: true })),
+          installers: { connect: installers.slice(0, r.int(1, 2)).map((e) => ({ id: e.id })) },
+        },
+      });
+    }
+    const dlv = await db.delivery.findFirst({ where: { salesOrderId: order.id } });
+    await db.$transaction((tx) => markOrderDelivered(tx, who, order.id, { refType: dlv ? 'DELIVERY' : 'ORDER', refId: dlv?.id ?? order.id }));
+    if (dlv) await db.delivery.update({ where: { id: dlv.id }, data: { status: 'ENTREGUE', scheduledAt: new Date(deliveredAt.getTime() - 2 * 36e5), deliveredAt, driverId: r.pick(drivers)?.id ?? null, vehicle: r.pick(['Caminhão 3/4 — ABC1D23', 'Caminhonete — QRS4E56']), receivedBy: c.type === 'PJ' ? r.pick(['Mestre de obras', 'Engenheiro responsável', 'Almoxarife']) : c.name.split(' ')[0] } });
+    if (installDone) await db.$transaction((tx) => onInstallationDone(tx, who, order.id));
+    const done = await db.salesOrder.findUniqueOrThrow({ where: { id: order.id } });
+    await db.salesOrder.update({ where: { id: order.id }, data: { deliveredAt, ...(done.status === 'CONCLUIDO' ? { completedAt: installDone ? addDays(deliveredAt, 4) : deliveredAt } : {}) } });
+    await db.finishedGoodMovement.updateMany({ where: { refId: { in: [order.id, dlv?.id ?? ''] } }, data: { createdAt: deliveredAt } });
+    return billedNow;
+  };
+
   for (let mi = 0; mi < 12; mi++) {
     const ago = 11 - mi;
-    const monthFraction = ago === 0 ? Math.min(1, (today.getUTCDate() - 1) / 30) : 1;
+    const monthFraction = ago === 0 ? Math.max(0.75, Math.min(1, (today.getUTCDate() - 1) / 30)) : 1;
     const goal = base * (1 + mi * 0.065) * (0.93 + r.next() * 0.14) * monthFraction;
     let billed = 0;
     for (let guard = 0; billed < goal && guard < 40; guard++) {
       const day = ago === 0 ? r.int(1, Math.max(1, today.getUTCDate() - 1)) : r.int(1, 28);
       const issue = monthsAgo(ago, day);
       if (issue > today) continue;
-      const c = r.pick(customers);
-      const nItems = r.int(1, 3);
-      const items: { productId: string; quantity: number; unitPrice: number; customHeightCm?: number | null; customWidthCm?: number | null; description: string }[] = [];
-      for (let j = 0; j < nItems; j++) {
-        const useCustom = r.chance(0.15);
-        const p = useCustom ? r.pick(custom) : j === 0 ? r.pick(doorsWindows) : r.pick(std);
-        if (items.some((i) => i.productId === p.id)) continue;
-        const bulk = ['Rodapé', 'Forro', 'Outros', 'Batente', 'Guarnição'].includes(p.category);
-        const qty = bulk ? r.int(4, 12) : r.int(1, c.type === 'PJ' ? 4 : 2);
-        const growth = 1 + mi * 0.01; // reajuste ao longo do ano
-        items.push({
-          productId: p.id,
-          quantity: qty,
-          unitPrice: Math.round(p.salePrice.toNumber() * growth),
-          description: '',
-          ...(p.isCustom ? { customHeightCm: r.pick([200, 210, 220, 230]) - (p.category === 'Janela' ? 90 : 0), customWidthCm: r.pick([70, 80, 90, 100, 120]) } : {}),
-        });
-      }
-      const hasDelivery = r.chance(0.75);
-      const hasInstallation = hasDelivery && items.some((i) => doorsWindows.some((d) => d.id === i.productId) || custom.some((d) => d.id === i.productId)) && r.chance(0.45);
-      const installments = r.pick([1, 1, 2, 3, 4]);
-      const addr = c.addresses.find((a) => !a.isDefault) ?? c.addresses[0];
-      const order = await createOrder(db, { ...who, userId: (r.chance(0.6) ? vendor : r.pick(sellers)).id }, {
-        customerId: c.id,
-        sellerId: (r.chance(0.6) ? vendor : r.pick(sellers)).id,
-        issueDate: iso(issue),
-        validUntil: iso(addDays(issue, 15)),
-        discountType: r.chance(0.3) ? 'PERCENT' : 'VALOR',
-        discountValue: r.chance(0.35) ? r.pick([3, 5, 8, 10]) : 0,
-        freight: hasDelivery ? r.pick([0, 80, 120, 150, 200]) : 0,
-        hasDelivery,
-        deliveryAddressId: hasDelivery || hasInstallation ? (addr?.id ?? null) : null,
-        hasInstallation,
-        installationValue: hasInstallation ? r.pick([250, 350, 450, 600]) : 0,
-        paymentMethod: r.pick(methods),
-        installments,
-        firstDueDays: installments === 1 ? r.pick([0, 0, 15, 30]) : 30,
-        intervalDays: 30,
-        notes: r.chance(0.3) ? r.pick(['Entregar pela manhã.', 'Cliente vai retirar a ferragem separadamente.', 'Confirmar medidas na obra antes de produzir.', 'Garantia de 12 meses contra defeitos de fabricação.']) : null,
-        items: items.map((i) => ({ ...i, customHeightCm: i.customHeightCm ?? null, customWidthCm: i.customWidthCm ?? null })),
-      });
-      await db.salesOrder.update({ where: { id: order.id }, data: { createdAt: issue } });
+      billed += await makeOrder(issue, mi);
+    }
+  }
 
-      // destino do pedido conforme a idade
-      const ageDays = Math.round((today.getTime() - issue.getTime()) / 864e5);
-      type Target = 'ORCAMENTO' | 'CANCELADO' | 'APROVADO' | 'EM_PRODUCAO' | 'PRONTO' | 'ENTREGUE' | 'CONCLUIDO';
-      let target: Target;
-      if (ageDays > 50) target = r.chance(0.04) ? 'CANCELADO' : r.chance(0.03) ? 'ORCAMENTO' : 'CONCLUIDO';
-      else if (ageDays > 20) target = r.pick(['CONCLUIDO', 'CONCLUIDO', 'CONCLUIDO', 'ENTREGUE', 'PRONTO', 'EM_PRODUCAO'] as Target[]);
-      else target = r.pick(['ORCAMENTO', 'ORCAMENTO', 'APROVADO', 'APROVADO', 'EM_PRODUCAO', 'EM_PRODUCAO', 'PRONTO'] as Target[]);
-      if (target === 'ENTREGUE' && !hasInstallation) target = 'CONCLUIDO';
-      if (target !== 'ORCAMENTO' && target !== 'CANCELADO') billed += order.total.toNumber();
-      if (target === 'ORCAMENTO') continue;
+  // carteira em andamento: pedidos recentes em cada etapa, para demonstrar a operação
+  const pipeline: { target: Target; installation: boolean; age: [number, number] }[] = [
+    { target: 'APROVADO', installation: false, age: [1, 3] },
+    { target: 'EM_PRODUCAO', installation: true, age: [3, 8] },
+    { target: 'EM_PRODUCAO', installation: false, age: [4, 9] },
+    { target: 'PRONTO', installation: false, age: [8, 14] },
+    { target: 'PRONTO', installation: true, age: [9, 15] },
+    { target: 'PRONTO', installation: false, age: [10, 16] },
+    { target: 'ENTREGUE', installation: true, age: [14, 22] },
+    { target: 'ENTREGUE', installation: true, age: [15, 24] },
+  ];
+  for (const p of pipeline.slice(0, Math.max(5, Math.round(pipeline.length * scale)))) {
+    await makeOrder(addDays(today, -r.int(p.age[0], p.age[1])), 11, { target: p.target, installation: p.installation });
+  }
+}
 
-      const approvedAt = addDays(issue, r.int(0, 4));
-      const deliveryDay = addDays(approvedAt, r.int(7, 18));
-      const futureDelivery = deliveryDay > today ? iso(deliveryDay) : iso(addDays(today, r.int(1, 10)));
-      const isActive = !['CONCLUIDO', 'ENTREGUE', 'CANCELADO'].includes(target);
-      await approveOrder(db, { ...who, vertical: 'serraria' }, order.id, {
-        deliveryDate: hasDelivery && (isActive ? r.chance(0.7) : true) ? (isActive ? futureDelivery : iso(deliveryDay)) : null,
-        installationDate: hasInstallation && (isActive ? r.chance(0.5) : true) ? (isActive ? iso(addDays(toDateOnly(futureDelivery)!, r.int(1, 4))) : iso(addDays(deliveryDay, r.int(1, 5)))) : null,
-      });
-      // reescreve datas do financeiro gerado na aprovação
-      const titles = await db.financialTitle.findMany({ where: { salesOrderId: order.id }, orderBy: { installment: 'asc' } });
-      for (const t of titles) {
-        await db.financialTitle.update({ where: { id: t.id }, data: { issueDate: approvedAt, dueDate: addDays(approvedAt, order.firstDueDays + (t.installment - 1) * order.intervalDays), createdAt: approvedAt } });
-      }
-      await db.salesOrder.update({ where: { id: order.id }, data: { approvedAt } });
-      await db.delivery.updateMany({ where: { salesOrderId: order.id }, data: { createdAt: approvedAt } });
-      await db.installation.updateMany({ where: { salesOrderId: order.id }, data: { createdAt: approvedAt } });
-      await db.productionOrder.updateMany({ where: { salesOrderId: order.id }, data: { createdAt: approvedAt, dueDate: deliveryDay } });
+const at = (d: Date, h: number) => {
+  const x = new Date(d);
+  x.setHours(h, 0, 0, 0);
+  return x.toISOString();
+};
 
-      if (target === 'CANCELADO') {
-        await cancelOrder(db, who, order.id);
-        await db.salesOrder.update({ where: { id: order.id }, data: { canceledAt: addDays(approvedAt, r.int(1, 6)) } });
-        continue;
-      }
-      if (target === 'APROVADO') continue;
-      if (target === 'EM_PRODUCAO') {
-        await runOps(db, who, r, order.id, r.chance(0.5) ? 'EM_PRODUCAO' : 'ACABAMENTO', approvedAt);
-        continue;
-      }
-      await runOps(db, who, r, order.id, 'CONCLUIDA', approvedAt);
-      if (target === 'PRONTO') continue;
+/** Agenda entregas e instalações em aberto (próximos dias) usando os serviços reais. */
+export async function seedFieldServices(db: TenantDb, who: Who, r: Rng) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const drivers = await db.employee.findMany({ where: { role: 'MOTORISTA' } });
+  const team = await db.employee.findMany({ where: { role: { in: ['INSTALADOR', 'AJUDANTE'] } } });
+  const vehicles = ['Caminhão 3/4 — ABC1D23', 'Caminhonete — QRS4E56'];
 
-      // entregue / concluído
-      const deliveredAt = new Date(`${iso(deliveryDay)}T${String(r.int(8, 16)).padStart(2, '0')}:${r.pick(['00', '15', '30', '45'])}:00`);
-      const inst = await db.installation.findFirst({ where: { salesOrderId: order.id } });
-      const installDone = target === 'CONCLUIDO' && inst;
-      if (installDone) {
-        const at = addDays(deliveredAt, r.int(1, 4));
-        await db.installation.update({
-          where: { id: inst.id },
-          data: {
-            status: 'CONCLUIDA', scheduledAt: at, completedAt: new Date(at.getTime() + 5 * 36e5), customerAccepted: true, acceptedByName: c.type === 'PJ' ? 'Engenheiro responsável' : c.name, acceptedAt: new Date(at.getTime() + 5 * 36e5),
-            checklist: (inst.checklist as { label: string }[]).map((x) => ({ ...x, done: true })),
-            installers: { connect: installers.slice(0, r.int(1, 2)).map((e) => ({ id: e.id })) },
-          },
-        });
+  const deliveries = await db.delivery.findMany({ where: { status: { in: ['PENDENTE', 'AGENDADA'] } }, include: { salesOrder: true }, orderBy: { number: 'asc' } });
+  let failedDone = false;
+  let routeDone = false;
+  for (const [k, d] of deliveries.entries()) {
+    if (k === deliveries.length - 1 && deliveries.length > 2) continue; // uma fica pendente de agendamento
+    const ready = d.salesOrder.status === 'PRONTO';
+    if (ready && !failedDone && deliveries.length > 3) {
+      // tentativa que falhou ontem
+      await updateDelivery(db, who, d.id, { address: d.address, scheduledAt: at(addDays(today, -1), 14), driverId: r.pick(drivers).id, vehicle: vehicles[0], notes: null });
+      await changeDeliveryStatus(db, who, d.id, { status: 'FALHOU', notes: 'Cliente ausente no endereço; reagendar por telefone.' });
+      failedDone = true;
+      continue;
+    }
+    const day = ready ? addDays(today, routeDone ? r.int(0, 3) : 0) : addDays(today, r.int(2, 12));
+    await updateDelivery(db, who, d.id, { address: d.address, scheduledAt: at(day, r.pick([8, 9, 10, 13, 14, 15])), driverId: r.pick(drivers).id, vehicle: r.pick(vehicles), notes: null });
+    if (ready && !routeDone) {
+      await changeDeliveryStatus(db, who, d.id, { status: 'EM_ROTA' });
+      routeDone = true;
+    }
+  }
+
+  const installs = await db.installation.findMany({ where: { status: { in: ['PENDENTE', 'AGENDADA'] } }, include: { salesOrder: true }, orderBy: { number: 'asc' } });
+  let runningDone = false;
+  let issueDone = false;
+  for (const i of installs) {
+    const delivered = i.salesOrder.status === 'ENTREGUE';
+    const del = await db.delivery.findFirst({ where: { salesOrderId: i.salesOrderId } });
+    const base = delivered ? addDays(today, r.int(0, 4)) : del?.scheduledAt ? addDays(del.scheduledAt, r.int(1, 3)) : addDays(today, r.int(5, 14));
+    const crew = [r.pick(team.filter((t) => t.role === 'INSTALADOR')), ...(r.chance(0.6) ? [r.pick(team.filter((t) => t.role === 'AJUDANTE'))] : [])].filter(Boolean);
+    let hour = r.pick([8, 13]);
+    for (let tries = 0; tries < 6; tries++) {
+      try {
+        await scheduleInstallation(db, who, i.id, { address: i.address, scheduledAt: at(addDays(base, Math.floor(tries / 2)), hour), durationHours: r.pick([3, 4, 6]), installerIds: crew.map((c) => c.id), notes: null });
+        break;
+      } catch (e) {
+        if (!(e instanceof AppError) || e.code !== 'CONFLITO_AGENDA') throw e;
+        hour = hour === 8 ? 13 : 8;
       }
-      const dlv = await db.delivery.findFirst({ where: { salesOrderId: order.id } });
-      await db.$transaction((tx) => markOrderDelivered(tx, who, order.id, { refType: dlv ? 'DELIVERY' : 'ORDER', refId: dlv?.id ?? order.id }));
-      if (dlv) await db.delivery.update({ where: { id: dlv.id }, data: { status: 'ENTREGUE', scheduledAt: new Date(deliveredAt.getTime() - 2 * 36e5), deliveredAt, driverId: r.pick(drivers)?.id ?? null, vehicle: r.pick(['Caminhão 3/4 — ABC1D23', 'Caminhonete — QRS4E56']), receivedBy: c.type === 'PJ' ? r.pick(['Mestre de obras', 'Engenheiro responsável', 'Almoxarife']) : c.name.split(' ')[0] } });
-      if (installDone) await db.$transaction((tx) => onInstallationDone(tx, who, order.id));
-      const done = await db.salesOrder.findUniqueOrThrow({ where: { id: order.id } });
-      await db.salesOrder.update({ where: { id: order.id }, data: { deliveredAt, ...(done.status === 'CONCLUIDO' ? { completedAt: installDone ? addDays(deliveredAt, 4) : deliveredAt } : {}) } });
-      await db.finishedGoodMovement.updateMany({ where: { refId: { in: [order.id, dlv?.id ?? ''] } }, data: { createdAt: deliveredAt } });
+    }
+    if (delivered && !runningDone) {
+      const cl = (i.checklist as { label: string; done: boolean }[]).map((c, idx) => ({ ...c, done: idx < 2 }));
+      await scheduleInstallation(db, who, i.id, { address: i.address, scheduledAt: at(today, 8), durationHours: 6, installerIds: crew.map((c) => c.id), notes: null, ignoreConflicts: true });
+      await updateInstallation(db, who, i.id, { status: 'EM_ANDAMENTO', checklist: cl });
+      runningDone = true;
+    } else if (delivered && !issueDone) {
+      await scheduleInstallation(db, who, i.id, { address: i.address, scheduledAt: at(addDays(today, -2), 8), durationHours: 4, installerIds: crew.map((c) => c.id), notes: null, ignoreConflicts: true });
+      await updateInstallation(db, who, i.id, { status: 'EM_ANDAMENTO' });
+      await updateInstallation(db, who, i.id, { status: 'PENDENCIA', notes: 'Faltou a fechadura do modelo escolhido; retorno após chegada da peça.', checklist: (i.checklist as { label: string; done: boolean }[]).map((c, idx) => ({ ...c, done: idx < 3 })) });
+      issueDone = true;
     }
   }
 }

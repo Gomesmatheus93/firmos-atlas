@@ -186,7 +186,7 @@ export default function OrderDetailPage() {
                 <LinkedCard icon={Truck} title="Entrega" empty="—" to={can('entregas') ? '/entregas' : undefined}>
                   {o.deliveries.map((d) => (
                     <li key={d.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                      <span><span className="font-mono text-xs">{docNumber(t, 'delivery', d.number)}</span> · {d.deliveredAt ? `entregue ${formatDate(d.deliveredAt)}${d.receivedBy ? ` (${d.receivedBy})` : ''}` : d.scheduledAt ? `prevista ${formatDate(d.scheduledAt)}` : 'a agendar'}</span>
+                      <span><Link to={`/entregas?id=${d.id}`} className="font-mono text-xs text-primary hover:underline">{docNumber(t, 'delivery', d.number)}</Link> · {d.deliveredAt ? `entregue ${formatDate(d.deliveredAt)}${d.receivedBy ? ` (${d.receivedBy})` : ''}` : d.scheduledAt ? `prevista ${formatDate(d.scheduledAt)}` : 'a agendar'}</span>
                       <StatusBadge value={d.status} meta={DELIVERY_STATUS_META} />
                     </li>
                   ))}
@@ -196,7 +196,7 @@ export default function OrderDetailPage() {
                 <LinkedCard icon={Hammer} title="Instalação" empty="—" to={can('instalacoes') ? '/instalacoes' : undefined}>
                   {o.installations.map((d) => (
                     <li key={d.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                      <span><span className="font-mono text-xs">{docNumber(t, 'installation', d.number)}</span> · {d.completedAt ? `concluída ${formatDate(d.completedAt)}` : d.scheduledAt ? `agendada ${formatDate(d.scheduledAt)}` : 'a agendar'}</span>
+                      <span><Link to={`/instalacoes?id=${d.id}`} className="font-mono text-xs text-primary hover:underline">{docNumber(t, 'installation', d.number)}</Link> · {d.completedAt ? `concluída ${formatDate(d.completedAt)}` : d.scheduledAt ? `agendada ${formatDate(d.scheduledAt)}` : 'a agendar'}</span>
                       <StatusBadge value={d.status} meta={INSTALLATION_STATUS_META} />
                     </li>
                   ))}
