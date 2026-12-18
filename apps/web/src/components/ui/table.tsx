@@ -17,5 +17,5 @@ export const TH = ({ className, ...p }: React.ThHTMLAttributes<HTMLTableCellElem
   <th className={cn('h-9 whitespace-nowrap px-3 text-left align-middle text-xs font-medium uppercase tracking-wide text-muted-foreground', className)} {...p} />
 );
 export const TD = ({ className, ...p }: React.TdHTMLAttributes<HTMLTableCellElement>) => (
-  <td className={cn('px-3 py-2.5 align-middle', className)} {...p} />
+  <td className={cn('whitespace-nowrap px-3 py-2.5 align-middle', className)} {...p} />
 );

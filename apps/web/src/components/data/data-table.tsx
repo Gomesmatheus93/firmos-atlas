@@ -167,7 +167,7 @@ export function DataTable<T>({
                       {h.isPlaceholder ? null : sortable ? (
                         <button
                           type="button"
-                          className={cn('inline-flex items-center gap-1 rounded hover:text-foreground focus-ring', active && 'text-foreground', align === 'right' && 'flex-row-reverse')}
+                          className={cn('inline-flex items-center gap-1 rounded uppercase tracking-wide hover:text-foreground focus-ring', active && 'text-foreground', align === 'right' && 'flex-row-reverse')}
                           onClick={() => state.toggleSort(sortKey)}
                           aria-label={`Ordenar por ${String(h.column.columnDef.header)}`}
                         >

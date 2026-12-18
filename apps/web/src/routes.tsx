@@ -11,5 +11,7 @@ export interface AppRoute {
 
 export const ROUTES: AppRoute[] = [
   { path: '/', resource: 'dashboard', Component: lazy(() => import('./pages/dashboard')) },
+  { path: '/compras', resource: 'compras', Component: lazy(() => import('./pages/purchases')) },
+  { path: '/estoque/materia-prima', resource: 'estoque_mp', Component: lazy(() => import('./pages/stock/raw')) },
   { path: '/configuracoes', resource: 'configuracoes', Component: lazy(() => import('./pages/settings')) },
 ];
