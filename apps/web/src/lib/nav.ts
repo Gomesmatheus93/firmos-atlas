@@ -70,8 +70,10 @@ export function visibleNav(t: TenantConfig, can: (r: Resource) => boolean): NavG
 }
 
 /** Formata número de documento conforme a numeração configurada (ex.: PED-00042). */
-export function docNumber(t: TenantConfig | null, kind: 'order' | 'purchase' | 'production', n: number | null | undefined): string {
+const SERVICE_PREFIX = { delivery: 'ENT-', installation: 'INS-' } as const;
+
+export function docNumber(t: TenantConfig | null, kind: 'order' | 'purchase' | 'production' | 'delivery' | 'installation', n: number | null | undefined): string {
   if (n === null || n === undefined) return '—';
-  const cfg = t?.settings.numbering[kind] ?? { prefix: '', padding: 5 };
+  const cfg = kind === 'delivery' || kind === 'installation' ? { prefix: SERVICE_PREFIX[kind], padding: 4 } : (t?.settings.numbering[kind] ?? { prefix: '', padding: 5 });
   return `${cfg.prefix}${String(n).padStart(cfg.padding, '0')}`;
 }

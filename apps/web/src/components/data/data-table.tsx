@@ -22,6 +22,8 @@ export interface FilterChip {
   options: { value: string; label: string }[];
   /** Rótulo da opção padrão (sem filtro). Padrão: "todos". */
   allLabel?: string;
+  /** Valor enviado quando "todos" está selecionado (padrão: sem filtro). */
+  allValue?: string;
 }
 
 interface Props<T> {
@@ -39,6 +41,10 @@ interface Props<T> {
   bulkActions?: (selected: T[], clear: () => void) => React.ReactNode;
   getRowId?: (row: T) => string;
   className?: string;
+  /** Mostra filtros de período (from/to). */
+  dateRange?: boolean;
+  /** Conteúdo extra no rodapé (ex.: totais). */
+  footer?: React.ReactNode;
 }
 
 /** Tabela densa com busca, filtros em chips, ordenação e paginação no servidor. */
@@ -57,6 +63,8 @@ export function DataTable<T>({
   bulkActions,
   getRowId,
   className,
+  dateRange,
+  footer,
 }: Props<T>) {
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
   const cols = React.useMemo<ColumnDef<T, unknown>[]>(() => {
@@ -100,7 +108,10 @@ export function DataTable<T>({
 
   const pages = Math.max(1, Math.ceil(total / state.pageSize));
   const selected = table.getSelectedRowModel().rows.map((r) => r.original);
-  const activeFilters = filters?.filter((f) => state.filters[f.key]) ?? [];
+  const activeFilters = [
+    ...(filters?.filter((f) => state.filters[f.key] && state.filters[f.key] !== f.allValue) ?? []),
+    ...(dateRange && (state.filters.from || state.filters.to) ? [{ key: 'period' }] : []),
+  ];
 
   return (
     <div className={cn('card-surface overflow-hidden', className)}>
@@ -115,20 +126,20 @@ export function DataTable<T>({
             className="pl-9"
           />
         </div>
-        {filters && filters.length > 0 && (
+        {((filters && filters.length > 0) || dateRange) && (
           <div className="flex flex-wrap items-center gap-2">
-            {filters.map((f) => (
+            {filters?.map((f) => (
               <label key={f.key} className="relative">
                 <span className="sr-only">{f.label}</span>
                 <NativeSelect
-                  value={state.filters[f.key] ?? ''}
+                  value={state.filters[f.key] ?? f.allValue ?? ''}
                   onChange={(e) => state.setFilter(f.key, e.target.value || undefined)}
                   className={cn(
                     'h-8 w-auto rounded-full py-0 pl-3 text-xs font-medium',
-                    state.filters[f.key] && 'border-primary/40 bg-brand-50 text-primary dark:bg-brand-400/10',
+                    state.filters[f.key] && state.filters[f.key] !== f.allValue && 'border-primary/40 bg-brand-50 text-primary dark:bg-brand-400/10',
                   )}
                 >
-                  <option value="">{f.label}: {f.allLabel ?? 'todos'}</option>
+                  <option value={f.allValue ?? ''}>{f.label}: {f.allLabel ?? 'todos'}</option>
                   {f.options.map((o) => (
                     <option key={o.value} value={o.value}>
                       {f.label}: {o.label}
@@ -137,6 +148,13 @@ export function DataTable<T>({
                 </NativeSelect>
               </label>
             ))}
+            {dateRange && (
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Input type="date" aria-label="De" className="h-8 w-[138px] rounded-full py-0 text-xs" value={state.filters.from ?? ''} onChange={(e) => state.setFilter('from', e.target.value || undefined)} />
+                <span>até</span>
+                <Input type="date" aria-label="Até" className="h-8 w-[138px] rounded-full py-0 text-xs" value={state.filters.to ?? ''} onChange={(e) => state.setFilter('to', e.target.value || undefined)} />
+              </div>
+            )}
             {activeFilters.length > 0 && (
               <Button variant="ghost" size="sm" onClick={state.clearFilters}>
                 <X /> Limpar filtros
@@ -226,7 +244,8 @@ export function DataTable<T>({
       </div>
 
       <div className="flex flex-col items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground sm:flex-row">
-        <span className="tabular">
+        <span className="tabular flex flex-wrap items-center gap-x-4">
+          {footer}
           {total > 0
             ? `Mostrando ${(state.page - 1) * state.pageSize + 1}–${Math.min(state.page * state.pageSize, total)} de ${total.toLocaleString('pt-BR')}`
             : 'Nenhum registro'}

@@ -16,5 +16,8 @@ export const ROUTES: AppRoute[] = [
   { path: '/producao', resource: 'producao', Component: lazy(() => import('./pages/production')) },
   { path: '/estoque/materia-prima', resource: 'estoque_mp', Component: lazy(() => import('./pages/stock/raw')) },
   { path: '/estoque/acabados', resource: 'estoque_acabados', Component: lazy(() => import('./pages/stock/finished')) },
+  { path: '/vendas', resource: 'vendas', Component: lazy(() => import('./pages/sales')) },
+  { path: '/vendas/pedidos/:id', resource: 'vendas', Component: lazy(() => import('./pages/sales/order-detail')) },
+  { path: '/imprimir/pedido/:id', resource: 'vendas', bare: true, Component: lazy(() => import('./pages/print/order')) },
   { path: '/configuracoes', resource: 'configuracoes', Component: lazy(() => import('./pages/settings')) },
 ];

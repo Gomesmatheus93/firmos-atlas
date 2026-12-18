@@ -105,10 +105,10 @@ async function startOp(tx: Db, who: Who, op: { id: string; number: number; produ
 }
 
 async function completeOp(tx: Db, who: Who, opId: string) {
-  const op = await tx.productionOrder.findFirstOrThrow({ where: { id: opId }, include: { product: true, salesOrderItem: true } });
+  const op = await tx.productionOrder.findFirstOrThrow({ where: { id: opId }, include: { product: true, salesOrderItem: true, salesOrder: { select: { status: true } } } });
   await fgEntry(tx, who, op.productId, op.quantity, 'ENTRADA_PRODUCAO', `OP nº ${op.number}`, 'PRODUCTION', op.id);
   // OP vinculada a pedido: as unidades produzidas já ficam reservadas para ele
-  if (op.salesOrderItem) {
+  if (op.salesOrderItem && op.salesOrder && ['APROVADO', 'EM_PRODUCAO', 'PRONTO'].includes(op.salesOrder.status)) {
     const it = op.salesOrderItem;
     const need = it.quantity - it.reservedQty - it.deliveredQty;
     if (need > 0) {

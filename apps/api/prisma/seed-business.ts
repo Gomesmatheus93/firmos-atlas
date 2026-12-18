@@ -205,4 +205,7 @@ export async function seedBusinessData(tenantId: string, opts: { scale: number; 
   await seedPurchasing(db, who, r, opts.scale);
   console.log(`→ [${tenantId}] catálogo, funcionários e produção...`);
   await seedCatalogProduction(db, who, r, opts.scale);
+  console.log(`→ [${tenantId}] clientes e vendas...`);
+  const { seedSales } = await import('./seed-sales');
+  await seedSales(db, who, r, opts.scale);
 }

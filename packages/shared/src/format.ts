@@ -50,8 +50,12 @@ function toDate(v: string | Date | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/** Campos só-data (@db.Date) chegam como meia-noite UTC: lê o dia sem converter fuso. */
+const DATE_ONLY = /^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.000)?Z$/;
+
 export function formatDate(v: string | Date | null | undefined): string {
-  const d = toDate(v);
+  const m = typeof v === 'string' ? DATE_ONLY.exec(v) : null;
+  const d = toDate(m ? m[1] : v);
   return d ? d.toLocaleDateString('pt-BR') : '—';
 }
 

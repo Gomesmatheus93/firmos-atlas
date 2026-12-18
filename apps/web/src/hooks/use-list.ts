@@ -65,7 +65,7 @@ export function useListState(initial?: { sort?: string; dir?: 'asc' | 'desc'; fi
       setPage(1);
     },
     clearFilters: () => {
-      setFilters({});
+      setFilters(initial?.filters ?? {});
       setPage(1);
     },
   };
