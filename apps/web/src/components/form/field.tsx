@@ -31,7 +31,8 @@ export function Field({
     id,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': error || hint ? descId : undefined,
-    className: cn((children.props as { className?: string }).className, prefix && 'pl-9', suffix && 'pr-12'),
+    // padding do prefixo/sufixo primeiro: a classe do próprio campo pode sobrescrever
+    className: cn(prefix && 'pl-9', suffix && 'pr-12', (children.props as { className?: string }).className),
   });
   return (
     <div className={cn('space-y-1.5', className)}>

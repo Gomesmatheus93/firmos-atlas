@@ -44,6 +44,8 @@ export function applyBrandTheme(primary: string, accent: string, mode: Mode, tar
   const acc = hexToHsl(accent);
   vars['--highlight'] = hslStr(acc);
   vars['--highlight-foreground'] = hslStr(hexToHsl(readableOn(accent)));
+  // destaque claro para textos sobre fundos escuros da marca (ex.: painel do login)
+  vars['--highlight-soft'] = hslStr(a[300]);
   vars['--chart-2'] = hslStr(mode === 'light' ? a[500] : a[400]);
   vars['--chart-3'] = hslStr(mode === 'light' ? p[300] : p[600]);
   for (const [k, v] of Object.entries(vars)) target.style.setProperty(k, v);

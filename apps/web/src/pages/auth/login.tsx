@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Eye, EyeOff, Lock, LogIn, Mail } from 'lucide-react';
 import { loginSchema, type LoginInput } from '@atlas/shared';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
@@ -71,7 +71,7 @@ export default function LoginPage() {
         <button type="button" onClick={() => setChoices(null)} className="mb-6 inline-flex items-center gap-1 rounded text-sm text-muted-foreground hover:text-foreground focus-ring">
           <ArrowLeft className="h-4 w-4" /> Voltar
         </button>
-        <h1 className="text-2xl font-semibold tracking-tight">Escolha a empresa</h1>
+        <h1 className="font-display text-3xl font-extrabold tracking-tight">Escolha a empresa</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">Seu e-mail tem acesso a mais de uma empresa. Qual deseja abrir?</p>
         {error && (
           <div role="alert" className="mt-6 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -109,49 +109,52 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <div className="space-y-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight">Bem-vindo de volta</h1>
-        <p className="text-sm text-muted-foreground">Entre com seu e-mail e senha para acessar sua empresa.</p>
+      <div className="space-y-2">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Bem-vindo de volta!</h1>
+        <p className="text-base text-muted-foreground">Entre com seu e-mail e senha para acessar sua empresa.</p>
       </div>
       {pinned && branding?.slug && (
-        <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
-          Acessando <strong className="font-medium text-foreground">{branding.companyName}</strong>.{' '}
-          <button type="button" onClick={unpin} className="font-medium text-primary hover:underline focus-ring rounded">
-            Entrar em outra empresa
+        <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-brand-50 px-4 py-3 text-sm text-muted-foreground ring-1 ring-inset ring-brand-100 dark:bg-brand-400/10 dark:ring-brand-400/20">
+          <Building2 className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+          <span>
+            Acessando: <strong className="font-semibold text-foreground">{branding.companyName}</strong>.
+          </span>
+          <button type="button" onClick={unpin} className="inline-flex items-center gap-1 rounded font-medium text-primary hover:underline focus-ring">
+            Entrar em outra empresa <ArrowRight className="h-3.5 w-3.5" aria-hidden />
           </button>
-        </p>
+        </div>
       )}
-      <form className="mt-8 space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <form className="mt-8 space-y-5" onSubmit={form.handleSubmit(onSubmit)} noValidate>
         {error && (
           <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {error}
           </div>
         )}
-        <Field label="E-mail" error={e.email?.message}>
-          <Input type="email" autoComplete="email" autoFocus placeholder="voce@empresa.com.br" {...form.register('email')} />
+        <Field label="E-mail" error={e.email?.message} prefix={<Mail className="ml-0.5 h-[18px] w-[18px]" aria-hidden />}>
+          <Input type="email" autoComplete="email" autoFocus placeholder="voce@empresa.com.br" className="h-12 rounded-xl pl-11 text-[15px]" {...form.register('email')} />
         </Field>
         <div className="space-y-1.5">
           <div className="relative">
-            <Field label="Senha" error={e.password?.message}>
-              <Input type={show ? 'text' : 'password'} autoComplete="current-password" className="pr-10" {...form.register('password')} />
+            <Field label="Senha" error={e.password?.message} prefix={<Lock className="ml-0.5 h-[18px] w-[18px]" aria-hidden />}>
+              <Input type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Digite sua senha" className="h-12 rounded-xl pl-11 pr-11 text-[15px]" {...form.register('password')} />
             </Field>
             <button
               type="button"
               onClick={() => setShow((s) => !s)}
-              className="absolute right-2 top-[30px] rounded p-1 text-muted-foreground hover:text-foreground focus-ring"
+              className="absolute right-3 top-[38px] rounded p-1 text-muted-foreground hover:text-foreground focus-ring"
               aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}
             >
-              {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
             </button>
           </div>
           <div className="text-right">
-            <Link to="/esqueci-senha" className="text-xs font-medium text-primary hover:underline focus-ring rounded">
-              Esqueci minha senha
+            <Link to="/esqueci-senha" className="text-sm font-medium text-primary hover:underline focus-ring rounded">
+              Esqueceu sua senha?
             </Link>
           </div>
         </div>
-        <Button type="submit" className="w-full" size="lg" loading={form.formState.isSubmitting}>
-          Entrar
+        <Button type="submit" className="h-12 w-full rounded-xl text-base shadow-lg shadow-primary/25" size="lg" loading={form.formState.isSubmitting}>
+          {!form.formState.isSubmitting && <LogIn aria-hidden />} Entrar
         </Button>
       </form>
 

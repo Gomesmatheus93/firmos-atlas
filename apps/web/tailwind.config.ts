@@ -10,7 +10,10 @@ export default {
   theme: {
     container: { center: true, padding: '1rem' },
     extend: {
-      fontFamily: { sans: ['"Inter Variable"', 'Inter', 'system-ui', 'sans-serif'] },
+      fontFamily: {
+        sans: ['"Inter Variable"', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['"Plus Jakarta Sans Variable"', '"Inter Variable"', 'system-ui', 'sans-serif'],
+      },
       colors: {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -19,7 +22,7 @@ export default {
         foreground: 'hsl(var(--foreground))',
         brand,
         primary: { DEFAULT: 'hsl(var(--primary) / <alpha-value>)', foreground: 'hsl(var(--primary-foreground))' },
-        highlight: { DEFAULT: 'hsl(var(--highlight) / <alpha-value>)', foreground: 'hsl(var(--highlight-foreground))' },
+        highlight: { DEFAULT: 'hsl(var(--highlight) / <alpha-value>)', foreground: 'hsl(var(--highlight-foreground))', soft: 'hsl(var(--highlight-soft) / <alpha-value>)' },
         secondary: { DEFAULT: 'hsl(var(--secondary))', foreground: 'hsl(var(--secondary-foreground))' },
         destructive: { DEFAULT: 'hsl(var(--destructive) / <alpha-value>)', foreground: 'hsl(var(--destructive-foreground))' },
         success: { DEFAULT: 'hsl(var(--success) / <alpha-value>)' },

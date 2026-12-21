@@ -28,7 +28,7 @@ export function ForgotPasswordPage() {
       {sent ? (
         <div className="space-y-3">
           <MailCheck className="h-10 w-10 text-success" />
-          <h1 className="text-xl font-semibold">Verifique seu e-mail</h1>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">Verifique seu e-mail</h1>
           <p className="text-sm text-muted-foreground">
             Se o e-mail estiver cadastrado, enviaremos um link para redefinir a senha. O link vale por 1 hora.
           </p>
@@ -40,13 +40,13 @@ export function ForgotPasswordPage() {
         </div>
       ) : (
         <>
-          <h1 className="text-2xl font-semibold tracking-tight">Recuperar senha</h1>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight">Recuperar senha</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">Informe seu e-mail para receber o link de redefinição.</p>
           <form className="mt-8 space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
             <Field label="E-mail" error={form.formState.errors.email?.message}>
-              <Input type="email" autoComplete="email" autoFocus {...form.register('email')} />
+              <Input className="h-11 rounded-xl" type="email" autoComplete="email" autoFocus {...form.register('email')} />
             </Field>
-            <Button type="submit" className="w-full" loading={form.formState.isSubmitting}>
+            <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-base shadow-lg shadow-primary/25" loading={form.formState.isSubmitting}>
               Enviar link
             </Button>
           </form>
@@ -79,16 +79,16 @@ export function ResetPasswordPage() {
   };
   return (
     <AuthLayout>
-      <h1 className="text-2xl font-semibold tracking-tight">Definir nova senha</h1>
+      <h1 className="font-display text-3xl font-extrabold tracking-tight">Definir nova senha</h1>
       <form className="mt-8 space-y-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
         {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</div>}
         <Field label="Nova senha" error={form.formState.errors.password?.message}>
-          <Input type="password" autoComplete="new-password" {...form.register('password')} />
+          <Input className="h-11 rounded-xl" type="password" autoComplete="new-password" {...form.register('password')} />
         </Field>
         <Field label="Confirmar senha" error={form.formState.errors.confirm?.message}>
-          <Input type="password" autoComplete="new-password" {...form.register('confirm')} />
+          <Input className="h-11 rounded-xl" type="password" autoComplete="new-password" {...form.register('confirm')} />
         </Field>
-        <Button type="submit" className="w-full" loading={form.formState.isSubmitting}>
+        <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-base shadow-lg shadow-primary/25" loading={form.formState.isSubmitting}>
           Salvar nova senha
         </Button>
       </form>

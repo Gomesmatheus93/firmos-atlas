@@ -72,7 +72,7 @@ export default function SignupPage() {
 
       {step === 1 ? (
         <>
-          <h1 className="mt-6 text-2xl font-semibold tracking-tight">Qual é o seu negócio?</h1>
+          <h1 className="mt-6 font-display text-3xl font-extrabold tracking-tight">Qual é o seu negócio?</h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             O sistema já vem configurado para o seu nicho: módulos, nomes das telas, categorias financeiras e cadastros iniciais. Dá para ajustar tudo depois.
           </p>
@@ -148,7 +148,7 @@ export default function SignupPage() {
           <button type="button" onClick={() => setStep(1)} className="mt-6 inline-flex items-center gap-1 rounded text-sm text-muted-foreground hover:text-foreground focus-ring">
             <ArrowLeft className="h-4 w-4" /> Trocar o nicho
           </button>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight">Dados da empresa</h1>
+          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight">Dados da empresa</h1>
           {chosen && (
             <div className="mt-4 rounded-xl border bg-muted/40 p-3">
               <p className="text-sm">
@@ -172,23 +172,23 @@ export default function SignupPage() {
               </div>
             )}
             <Field label="Nome da empresa" error={e.companyName?.message}>
-              <Input autoFocus autoComplete="organization" placeholder="Ex.: Móveis Silva" {...form.register('companyName')} />
+              <Input className="h-11 rounded-xl" autoFocus autoComplete="organization" placeholder="Ex.: Móveis Silva" {...form.register('companyName')} />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Seu nome" error={e.name?.message}>
-                <Input autoComplete="name" {...form.register('name')} />
+                <Input className="h-11 rounded-xl" autoComplete="name" {...form.register('name')} />
               </Field>
               <Field label="Telefone" hint="Opcional" error={e.phone?.message}>
-                <Input type="tel" autoComplete="tel" placeholder="(00) 00000-0000" {...form.register('phone')} />
+                <Input className="h-11 rounded-xl" type="tel" autoComplete="tel" placeholder="(00) 00000-0000" {...form.register('phone')} />
               </Field>
             </div>
             <Field label="E-mail" error={e.email?.message}>
-              <Input type="email" autoComplete="email" placeholder="voce@empresa.com.br" {...form.register('email')} />
+              <Input className="h-11 rounded-xl" type="email" autoComplete="email" placeholder="voce@empresa.com.br" {...form.register('email')} />
             </Field>
             <Field label="Senha" hint="Mínimo de 8 caracteres" error={e.password?.message}>
-              <Input type="password" autoComplete="new-password" {...form.register('password')} />
+              <Input className="h-11 rounded-xl" type="password" autoComplete="new-password" {...form.register('password')} />
             </Field>
-            <Button type="submit" size="lg" className="w-full" loading={form.formState.isSubmitting}>
+            <Button type="submit" size="lg" className="h-12 w-full rounded-xl text-base shadow-lg shadow-primary/25" loading={form.formState.isSubmitting}>
               Criar minha empresa
             </Button>
             <p className="text-center text-xs text-muted-foreground">Você entra como administrador e pode convidar sua equipe depois.</p>
