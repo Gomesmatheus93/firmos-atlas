@@ -263,6 +263,27 @@ Os testes de integração (`apps/api/test`) sobem a API em memória (`app.inject
 
 ## Deploy
 
+### Easypanel / Coolify / qualquer painel com Dockerfile (recomendado)
+
+O `Dockerfile` da **raiz** gera uma imagem única com a API e o site: a API também entrega as telas. Basta um serviço de App e um PostgreSQL.
+
+1. Crie um serviço **Postgres** no painel e copie a URL de conexão interna.
+2. Crie um serviço **App** apontando para este repositório (branch `master`), com build por **Dockerfile** e caminho `Dockerfile` (o da raiz).
+3. Em **Ambiente**, defina:
+
+   | Variável | Exemplo |
+   |---|---|
+   | `DATABASE_URL` | `postgresql://usuario:senha@host-do-postgres:5432/banco?schema=public` |
+   | `JWT_SECRET` | um texto longo e aleatório (ex.: `openssl rand -hex 32`) |
+   | `PUBLIC_URL` | `https://seu-dominio.com.br` |
+   | `WEB_ORIGIN` | `https://seu-dominio.com.br` |
+
+4. Em **Domínios**, aponte o domínio para a **porta 80** do container e ative o HTTPS. O cookie de sessão é `secure` em produção, então use HTTPS: por `http://` o login funciona, mas a sessão não sobrevive a um recarregamento da página.
+5. Em **Montagens/Volumes**, monte um volume em `/app/apps/api/uploads` para não perder logos e fotos a cada deploy.
+6. Faça o deploy. Na subida, o container aplica as migrações (`prisma migrate deploy`, que não apaga dados) e começa a responder.
+
+O banco começa vazio: crie a primeira empresa em `https://seu-dominio/cadastro`. Para carregar os dados de demonstração, rode `pnpm db:seed` no console do container. **Atenção:** o seed apaga tudo antes de recriar as empresas de exemplo.
+
 ### Docker Compose (servidor único)
 
 ```bash

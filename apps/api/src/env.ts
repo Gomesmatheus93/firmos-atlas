@@ -15,6 +15,8 @@ export const env = {
   DEFAULT_TENANT_SLUG: process.env.DEFAULT_TENANT_SLUG ?? 'serraria-pro',
   PUBLIC_URL: process.env.PUBLIC_URL ?? 'http://localhost:5173',
   UPLOAD_DIR: process.env.UPLOAD_DIR ?? new URL('../uploads/', import.meta.url).pathname,
+  /** Pasta do frontend compilado (apps/web/dist). Se definida, a API também serve o site (deploy em um único container). */
+  WEB_DIST: process.env.WEB_DIST ?? '',
   isProd: process.env.NODE_ENV === 'production',
   isTest: process.env.NODE_ENV === 'test' || !!process.env.VITEST,
 };

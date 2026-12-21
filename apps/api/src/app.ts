@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
@@ -33,9 +33,31 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
 
   app.addHook('onClose', async () => prisma.$disconnect());
   app.setErrorHandler(errorHandler);
-  app.setNotFoundHandler((_req, reply) =>
-    reply.status(404).send({ error: { code: 'ROTA_NAO_ENCONTRADA', message: 'Rota não encontrada.' } }),
-  );
+  // Deploy em um único container: a API também entrega o frontend compilado (SPA).
+  const serveWeb = !!env.WEB_DIST && existsSync(`${env.WEB_DIST}/index.html`);
+  if (serveWeb) {
+    await app.register(fstatic, {
+      root: env.WEB_DIST,
+      prefix: '/',
+      index: false,
+      // "/" é diretório: sem isto o @fastify/static responde 403 em vez de cair no index.html
+      allowedPath: (pathName) => pathName !== '/',
+      setHeaders: (res, filePath) => {
+        // arquivos com hash no nome podem ficar em cache para sempre; o resto é revalidado
+        res.setHeader('Cache-Control', filePath.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
+      },
+    });
+  }
+
+  app.setNotFoundHandler((req, reply) => {
+    // /api, /uploads e arquivos estáticos ausentes (/assets/x.js) respondem 404 de verdade
+    const isApi = req.url.startsWith('/api') || req.url.startsWith('/uploads') || req.url.startsWith('/assets/');
+    // rotas do React (ex.: /vendas, /login): devolve o index.html para o roteador do navegador
+    if (serveWeb && !isApi && (req.method === 'GET' || req.method === 'HEAD')) {
+      return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
+    }
+    return reply.status(404).send({ error: { code: 'ROTA_NAO_ENCONTRADA', message: 'Rota não encontrada.' } });
+  });
 
   await app.register(
     async (api) => {
