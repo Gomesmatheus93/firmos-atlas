@@ -1,6 +1,6 @@
-# Firmus Atlas
+# Firmos Atlas
 
-Sistema de gestão empresarial **white label** do ecossistema Firmus Tech. O primeiro setor atendido é o de **serraria com fábrica de portas e janelas**: compra de madeira, estoque de matéria-prima, ficha técnica, produção (kanban), estoque de acabados, vendas, entregas, instalações, financeiro e relatórios gerenciais.
+Sistema de gestão empresarial **white label** do ecossistema Firmos Tech. O primeiro setor atendido é o de **serraria com fábrica de portas e janelas**: compra de madeira, estoque de matéria-prima, ficha técnica, produção (kanban), estoque de acabados, vendas, entregas, instalações, financeiro e relatórios gerenciais.
 
 Cada cliente (tenant) tem sua própria marca: nome, logo, cores, domínio e módulos ativos. Os dados de cada empresa ficam isolados no mesmo banco.
 
@@ -86,7 +86,7 @@ Acesse `http://localhost:5173/login` (entrar) ou `http://localhost:5173/cadastro
 
 | Empresa | URL | Usuário | Senha |
 |---|---|---|---|
-| Serraria São José, com a marca **Firmus Atlas** (logo e azul Firmus) | `/login` | `admin@serraria.com` | `admin123` |
+| Serraria São José, com a marca **Firmos Atlas** (logo e azul Firmos) | `/login` | `admin@serraria.com` | `admin123` |
 | Verde Vale (marca verde: exemplo de white label) | `/login` | `admin@serraria.com` | `admin123` |
 
 Como `admin@serraria.com` existe nas duas empresas, o login pergunta qual abrir.
@@ -111,7 +111,7 @@ O mesmo e-mail pode existir em empresas diferentes. O login é só e-mail e senh
 Em `/cadastro` qualquer pessoa cria a própria empresa em dois passos:
 
 1. **Escolhe o nicho**, agrupado em Indústria sob encomenda, Comércio, Prestação de serviços e Alimentos.
-2. **Informa empresa, nome, e-mail e senha.** A empresa nasce com a marca Firmus (azul `#2563EB`), os módulos, rótulos, categorias e materiais sugeridos do nicho, e a pessoa entra como administradora.
+2. **Informa empresa, nome, e-mail e senha.** A empresa nasce com a marca Firmos (azul `#2563EB`), os módulos, rótulos, categorias e materiais sugeridos do nicho, e a pessoa entra como administradora.
 
 | Nicho | Grupo | O que muda |
 |---|---|---|
@@ -312,8 +312,8 @@ docker compose exec api pnpm tenant:create --slug cliente --empresa "Cliente Ltd
 ### Imagens individuais
 
 ```bash
-docker build -f apps/api/Dockerfile -t firmus-atlas-api .
-docker build -f apps/web/Dockerfile -t firmus-atlas-web .
+docker build -f apps/api/Dockerfile -t firmos-atlas-api .
+docker build -f apps/web/Dockerfile -t firmos-atlas-web .
 ```
 
 Os dois Dockerfiles usam a raiz do monorepo como contexto. Com Podman, os mesmos comandos funcionam trocando `docker` por `podman`.

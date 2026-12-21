@@ -1,4 +1,4 @@
-// Firmus Atlas — modelo de dados do núcleo de gestão.
+// Firmos Atlas — modelo de dados do núcleo de gestão.
 // Regras: todo dado de negócio tem tenantId; dinheiro em Decimal(14,2);
 // volumes/quantidades em Decimal(12,3); soft delete (deletedAt) onde há histórico.
 

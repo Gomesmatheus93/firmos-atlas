@@ -1,5 +1,5 @@
-# API do Firmus Atlas — build a partir da raiz do monorepo:
-#   docker build -f apps/api/Dockerfile -t firmus-atlas-api .
+# API do Firmos Atlas — build a partir da raiz do monorepo:
+#   docker build -f apps/api/Dockerfile -t firmos-atlas-api .
 FROM node:22-alpine
 RUN apk add --no-cache openssl && corepack enable
 WORKDIR /app

@@ -1,8 +1,8 @@
-# Firmus Atlas — imagem única (API + site) para deploy em um só container
+# Firmos Atlas — imagem única (API + site) para deploy em um só container
 # (Easypanel, Coolify, Railway, Render…). Precisa só de um PostgreSQL ao lado.
 #
-#   docker build -t firmus-atlas .
-#   docker run -p 80:80 -e DATABASE_URL=... -e JWT_SECRET=... firmus-atlas
+#   docker build -t firmos-atlas .
+#   docker run -p 80:80 -e DATABASE_URL=... -e JWT_SECRET=... firmos-atlas
 #
 # Variáveis obrigatórias: DATABASE_URL, JWT_SECRET.
 # Recomendadas: PUBLIC_URL e WEB_ORIGIN (https://seu-dominio).

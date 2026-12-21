@@ -36,7 +36,7 @@ describe('Cadastro self-service por nicho', () => {
     expect(a.tenant.vertical.id).toBe('comercio');
     expect(a.tenant.modules.producao).toBe(false);
     expect(a.tenant.modules.estoque_mp).toBe(false);
-    expect(a.tenant.primaryColor).toBe('#2563eb'); // azul Firmus padrão
+    expect(a.tenant.primaryColor).toBe('#2563eb'); // azul Firmos padrão
 
     const b = await signup('alimentos', 'Loja do Zé Ltda', 'outro@loja.test');
     expect(b.tenant.slug).toBe('loja-do-ze-ltda-2');

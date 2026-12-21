@@ -41,7 +41,7 @@ export async function createTenant(input: CreateTenantInput) {
       logoUrl: input.logoUrl ?? null,
       faviconUrl: input.faviconUrl ?? null,
       showPoweredBy: input.showPoweredBy ?? true,
-      // azul Firmus como padrão; cada empresa pode trocar em Configurações → Marca
+      // azul Firmos como padrão; cada empresa pode trocar em Configurações → Marca
       primaryColor: input.primaryColor ?? '#2563eb',
       accentColor: input.accentColor ?? '#0ea5e9',
       cnpj: input.cnpj ?? null,

@@ -1,9 +1,9 @@
 {
-  "name": "firmus-atlas",
+  "name": "firmos-atlas",
   "private": true,
   "type": "module",
   "version": "0.1.0",
-  "description": "Firmus Atlas — sistema de gestão empresarial white label (Firmus Tech)",
+  "description": "Firmos Atlas — sistema de gestão empresarial white label (Firmos Tech)",
   "packageManager": "pnpm@12.6.0",
   "engines": { "node": ">=20" },
   "scripts": {

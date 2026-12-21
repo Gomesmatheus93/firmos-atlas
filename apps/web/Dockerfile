@@ -1,5 +1,5 @@
-# Frontend do Firmus Atlas — build a partir da raiz do monorepo:
-#   docker build -f apps/web/Dockerfile -t firmus-atlas-web .
+# Frontend do Firmos Atlas — build a partir da raiz do monorepo:
+#   docker build -f apps/web/Dockerfile -t firmos-atlas-web .
 FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /app

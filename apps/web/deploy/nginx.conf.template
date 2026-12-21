@@ -1,4 +1,4 @@
-# Firmus Atlas — frontend (SPA) + proxy para a API.
+# Firmos Atlas — frontend (SPA) + proxy para a API.
 # API_UPSTREAM vem do ambiente (padrão: http://api:3333, nome do serviço no docker-compose).
 server {
   listen 80;

@@ -5,7 +5,7 @@
 /*
  * Design tokens. Os tons da marca (--brand-*, --primary, --sidebar*, --highlight, --chart-*)
  * são sobrescritos em runtime a partir das cores do tenant (src/lib/theme.ts).
- * Os neutros são "slate" (frios), no padrão visual da Firmus.
+ * Os neutros são "slate" (frios), no padrão visual da Firmos.
  */
 @layer base {
   :root {
@@ -34,7 +34,7 @@
     --success: 152 60% 32%;
     --warning: 35 92% 42%;
 
-    /* Azul Firmus (#2563EB) como padrão; sobrescrito em runtime pela marca do tenant */
+    /* Azul Firmos (#2563EB) como padrão; sobrescrito em runtime pela marca do tenant */
     --brand-50: 214 100% 97%; --brand-100: 214 95% 93%; --brand-200: 213 97% 87%; --brand-300: 212 96% 78%;
     --brand-400: 213 94% 68%; --brand-500: 217 91% 60%; --brand-600: 221 83% 53%; --brand-700: 224 76% 48%;
     --brand-800: 226 71% 40%; --brand-900: 224 64% 33%;

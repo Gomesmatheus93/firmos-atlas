@@ -47,7 +47,7 @@ export function PrintLayout({ title, subtitle, children, ready = true, autoPrint
         <div className="mt-5 space-y-5">{children}</div>
         <footer className="mt-10 flex justify-between border-t pt-2 text-[10px] text-neutral-400">
           <span>Emitido em {formatDateTime(new Date())}</span>
-          {t.showPoweredBy && <span>Gerado com Firmus Atlas</span>}
+          {t.showPoweredBy && <span>Gerado com Firmos Atlas</span>}
         </footer>
       </article>
     </div>

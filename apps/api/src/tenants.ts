@@ -10,7 +10,7 @@ import { prisma } from './db';
 import { env } from './env';
 import { getVertical } from './verticals';
 
-export const DEFAULT_SYSTEM_NAME = 'Firmus Atlas';
+export const DEFAULT_SYSTEM_NAME = 'Firmos Atlas';
 
 export function defaultSettings(v: VerticalDefinition): TenantSettings {
   return {
@@ -111,7 +111,7 @@ export async function findTenantExact(opts: { slug?: string | null; host?: strin
 export const PLATFORM_BRANDING = {
   slug: null,
   systemName: DEFAULT_SYSTEM_NAME,
-  companyName: 'Firmus Tech',
+  companyName: 'Firmos Tech',
   tagline: 'Gestão empresarial que se adapta ao seu negócio',
   // arquivos servidos pelo web (apps/web/public/brand)
   logoUrl: '/brand/firmus-mark.png',

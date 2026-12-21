@@ -16,7 +16,7 @@ const initials = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join('');
 
-/** Nome do sistema com a última palavra na cor da marca (ex.: "Firmus **Atlas**"). */
+/** Nome do sistema com a última palavra na cor da marca (ex.: "Firmos **Atlas**"). */
 function systemName(name: string) {
   const parts = name.trim().split(/\s+/);
   if (parts.length < 2) return name;
@@ -121,7 +121,7 @@ export function SidebarContent({ collapsed = false, onNavigate, onToggle }: { co
           </button>
         )}
         {!collapsed && tenant.showPoweredBy && (
-          <p className="px-3 text-[10.5px] text-sidebar-muted">Powered by Firmus Atlas</p>
+          <p className="px-3 text-[10.5px] text-sidebar-muted">Powered by Firmos Atlas</p>
         )}
       </div>
     </div>

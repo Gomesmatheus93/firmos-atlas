@@ -1,4 +1,4 @@
-# Firmus Atlas — infraestrutura local e de deploy por cliente.
+# Firmos Atlas — infraestrutura local e de deploy por cliente.
 # Uso em dev: `docker compose up -d db` (ou `podman run`, veja o README).
 services:
   db:

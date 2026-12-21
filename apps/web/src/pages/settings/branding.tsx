@@ -19,7 +19,7 @@ import type { TenantConfig } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 const PRESETS: { name: string; primary: string; accent: string }[] = [
-  { name: 'Azul Firmus', primary: '#2563eb', accent: '#0ea5e9' },
+  { name: 'Azul Firmos', primary: '#2563eb', accent: '#0ea5e9' },
   { name: 'Índigo', primary: '#4f46e5', accent: '#a855f7' },
   { name: 'Floresta', primary: '#166534', accent: '#84cc16' },
   { name: 'Madeira', primary: '#5b3a1e', accent: '#d4a24c' },
@@ -162,7 +162,7 @@ export function BrandingSettings() {
                 name="showPoweredBy"
                 render={({ field }) => (
                   <div className="flex items-center justify-between gap-3 rounded-lg border p-3 sm:mt-6">
-                    <Label htmlFor="powered">Exibir “Powered by Firmus Atlas”</Label>
+                    <Label htmlFor="powered">Exibir “Powered by Firmos Atlas”</Label>
                     <Switch id="powered" checked={field.value} onCheckedChange={field.onChange} />
                   </div>
                 )}
@@ -206,7 +206,7 @@ export function BrandingSettings() {
             mode={previewMode}
             primary={primary}
             accent={validHex(v.accentColor) ? v.accentColor : tenant.accentColor}
-            name={v.systemName || 'Firmus Atlas'}
+            name={v.systemName || 'Firmos Atlas'}
             tagline={v.tagline ?? ''}
             logoUrl={v.logoUrl}
             labels={tenant.vertical.labels.modules}
