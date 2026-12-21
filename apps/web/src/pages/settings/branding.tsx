@@ -272,7 +272,7 @@ function BrandPreview({
         <div className="min-w-0 flex-1 space-y-3 p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold">Bom dia, Antônio 👋</p>
+              <p className="text-sm font-semibold">Bom dia, Antônio</p>
               <p className="text-[11px] text-muted-foreground">Confira o resumo da sua empresa</p>
             </div>
             <span className="rounded-lg bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground">Novo pedido</span>

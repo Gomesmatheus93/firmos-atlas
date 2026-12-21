@@ -31,16 +31,16 @@ export function Stat({
     <Comp
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={cn('card-surface flex items-center gap-3 p-4 text-left animate-fade-up', onClick && 'transition-shadow hover:shadow-lift focus-ring')}
+      className={cn('card-surface flex items-center gap-3.5 p-4 text-left animate-fade-up sm:p-5', onClick && 'transition-all hover:-translate-y-0.5 hover:shadow-lift focus-ring')}
     >
       {Icon && (
-        <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', toneCls)}>
+        <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', toneCls)}>
           <Icon className="h-5 w-5" aria-hidden />
         </div>
       )}
       <div className="min-w-0">
-        <p className="text-xs font-medium leading-tight text-muted-foreground">{label}</p>
-        {loading ? <Skeleton className="mt-1 h-6 w-24" /> : <p className="truncate text-lg font-semibold tabular-nums">{value}</p>}
+        <p className="truncate text-xs font-medium leading-tight text-muted-foreground">{label}</p>
+        {loading ? <Skeleton className="mt-1 h-6 w-24" /> : <p className="mt-0.5 truncate font-display text-xl font-bold tabular-nums tracking-tight">{value}</p>}
         {hint && <p className="line-clamp-2 text-xs text-muted-foreground">{hint}</p>}
       </div>
     </Comp>

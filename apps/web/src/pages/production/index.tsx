@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
-import { AlarmClock, CheckCircle2, Clock, Factory, KanbanSquare, List, Plus, Timer } from 'lucide-react';
+import { AlarmClock, CheckCircle2, Clock, Factory, KanbanSquare, List, Plus, Search, Timer } from 'lucide-react';
 import { PRIORITIES, PRIORITY_META, PRODUCTION_STATUS, PRODUCTION_STATUS_META, formatDate } from '@atlas/shared';
 import { get } from '@/lib/api';
 import { useAuth, useTenant } from '@/lib/auth';
@@ -106,8 +106,9 @@ export default function ProductionPage() {
 
       {view === 'kanban' ? (
         <>
-          <div className="mb-3 max-w-xs">
-            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filtrar por produto, cliente ou nº" aria-label="Filtrar OPs" />
+          <div className="relative mb-4 max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filtrar por produto, cliente ou nº" aria-label="Filtrar OPs" className="h-10 rounded-xl bg-card pl-9" />
           </div>
           {board.isLoading ? (
             <div className="grid gap-4 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-96" />)}</div>

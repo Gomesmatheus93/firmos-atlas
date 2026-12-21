@@ -48,7 +48,7 @@ export function DialogContent({
       >
         <div className="flex items-start justify-between gap-4 border-b px-5 py-4">
           <div className="space-y-1">
-            <DialogPrimitive.Title className="text-base font-semibold leading-none tracking-tight">{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="font-display text-lg font-bold leading-none tracking-tight">{title}</DialogPrimitive.Title>
             {description ? (
               <DialogPrimitive.Description className="text-sm text-muted-foreground">{description}</DialogPrimitive.Description>
             ) : (
@@ -99,7 +99,7 @@ export function SheetContent({
       >
         <div className="flex items-start justify-between gap-4 border-b px-5 py-4">
           <div className="space-y-1">
-            <DialogPrimitive.Title className="text-base font-semibold tracking-tight">{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="font-display text-lg font-bold tracking-tight">{title}</DialogPrimitive.Title>
             {description ? (
               <DialogPrimitive.Description className="text-sm text-muted-foreground">{description}</DialogPrimitive.Description>
             ) : (

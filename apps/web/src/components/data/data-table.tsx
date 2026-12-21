@@ -115,7 +115,7 @@ export function DataTable<T>({
 
   return (
     <div className={cn('card-surface overflow-hidden', className)}>
-      <div className="flex flex-col gap-3 border-b p-3 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-3 border-b p-3 sm:p-4 lg:flex-row lg:items-center">
         <div className="relative w-full lg:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
@@ -123,7 +123,7 @@ export function DataTable<T>({
             onChange={(e) => state.setSearch(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label="Buscar"
-            className="pl-9"
+            className="h-10 rounded-xl bg-muted/40 pl-9 shadow-none focus-visible:bg-card"
           />
         </div>
         {((filters && filters.length > 0) || dateRange) && (
@@ -243,7 +243,7 @@ export function DataTable<T>({
         )}
       </div>
 
-      <div className="flex flex-col items-center justify-between gap-2 border-t px-3 py-2 text-xs text-muted-foreground sm:flex-row">
+      <div className="flex flex-col items-center justify-between gap-2 border-t bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground sm:flex-row">
         <span className="tabular flex flex-wrap items-center gap-x-4">
           {footer}
           {total > 0
