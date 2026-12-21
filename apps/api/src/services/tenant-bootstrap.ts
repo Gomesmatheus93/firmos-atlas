@@ -9,6 +9,9 @@ export interface CreateTenantInput {
   companyName: string;
   systemName?: string | null;
   tagline?: string | null;
+  logoUrl?: string | null;
+  faviconUrl?: string | null;
+  showPoweredBy?: boolean;
   vertical?: string;
   primaryColor?: string;
   accentColor?: string;
@@ -35,6 +38,9 @@ export async function createTenant(input: CreateTenantInput) {
       companyName: input.companyName,
       systemName: input.systemName ?? null,
       tagline: input.tagline ?? 'Gestão empresarial',
+      logoUrl: input.logoUrl ?? null,
+      faviconUrl: input.faviconUrl ?? null,
+      showPoweredBy: input.showPoweredBy ?? true,
       // azul Firmus como padrão; cada empresa pode trocar em Configurações → Marca
       primaryColor: input.primaryColor ?? '#2563eb',
       accentColor: input.accentColor ?? '#0ea5e9',

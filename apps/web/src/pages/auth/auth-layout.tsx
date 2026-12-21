@@ -31,6 +31,8 @@ function SystemName({ name }: { name: string }) {
 export function AuthLayout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const { data: b, isLoading } = usePublicBranding();
   const isPlatform = !b?.slug;
+  // logo Firmus Tech no painel: na marca da plataforma, nas empresas com a marca Firmus ou com "Powered by" ligado
+  const showFirmus = isPlatform || b?.systemName === 'Firmus Atlas' || !!b?.showPoweredBy;
   return (
     <div className={cn('grid min-h-dvh bg-card', wide ? 'lg:grid-cols-[1.35fr_1fr]' : 'lg:grid-cols-[1fr_1.1fr]')}>
       <main className="flex min-w-0 flex-col px-6 py-8 sm:px-12 lg:py-10">
@@ -60,6 +62,7 @@ export function AuthLayout({ children, wide = false }: { children: ReactNode; wi
         <div aria-hidden className="pointer-events-none absolute -left-32 top-1/3 h-96 w-96 rounded-full bg-brand-500/20 blur-3xl" />
 
         <div className="relative max-w-xl">
+          {showFirmus && <img src="/brand/firmus-logo-horizontal.png" alt="Firmus Tech" className="mb-10 h-14 w-auto" />}
           <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-medium ring-1 ring-inset ring-white/15 backdrop-blur">
             <ShieldCheck className="h-4 w-4" aria-hidden /> Sistema seguro
           </span>

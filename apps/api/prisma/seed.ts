@@ -1,6 +1,6 @@
 /**
  * Seed de demonstração do Firmus Atlas.
- * Cria 2 tenants (marca marrom "Serraria Pro" e marca verde "Verde Vale") com usuários de cada perfil
+ * Cria 2 tenants (marca Firmus "Firmus Atlas" (Serraria São José) e marca verde "Verde Vale") com usuários de cada perfil
  * e, a partir da fase de negócio, um histórico de 12 meses gerado pelas MESMAS regras de negócio da API.
  */
 import { prisma } from '../src/db';
@@ -26,12 +26,15 @@ async function main() {
   console.log('→ Limpando banco...');
   await truncateAll();
 
-  console.log('→ Criando tenant "Serraria Pro" (azul Firmus)...');
+  console.log('→ Criando tenant "Firmus Atlas" (marca Firmus)...');
   const a = await createTenant({
     slug: 'serraria-pro',
     companyName: 'Serraria São José Ltda',
-    systemName: 'Serraria Pro',
+    systemName: 'Firmus Atlas',
     tagline: 'Gestão empresarial',
+    logoUrl: '/brand/firmus-mark.png',
+    faviconUrl: '/brand/favicon-64.png',
+    showPoweredBy: false,
     primaryColor: '#2563eb',
     accentColor: '#0ea5e9',
     cnpj: '12.345.678/0001-95',
@@ -74,7 +77,7 @@ async function main() {
   await prisma.$executeRaw`UPDATE "ProductionLoss" l SET "createdAt" = COALESCE(o."finishedAt", o."startedAt", l."createdAt") FROM "ProductionOrder" o WHERE l."orderId" = o.id`;
 
   console.log('✔ Seed concluído.');
-  console.log('  Serraria Pro → http://localhost:5173/login?empresa=serraria-pro  (admin@serraria.com / admin123)');
+  console.log('  Firmus Atlas (Serraria São José) → http://localhost:5173/login?empresa=serraria-pro  (admin@serraria.com / admin123)');
   console.log('  Verde Vale   → http://localhost:5173/login?empresa=verde-vale    (admin@serraria.com / admin123)');
 }
 

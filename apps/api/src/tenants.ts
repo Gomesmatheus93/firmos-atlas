@@ -113,8 +113,9 @@ export const PLATFORM_BRANDING = {
   systemName: DEFAULT_SYSTEM_NAME,
   companyName: 'Firmus Tech',
   tagline: 'Gestão empresarial que se adapta ao seu negócio',
-  logoUrl: null,
-  faviconUrl: null,
+  // arquivos servidos pelo web (apps/web/public/brand)
+  logoUrl: '/brand/firmus-mark.png',
+  faviconUrl: '/brand/favicon-64.png',
   primaryColor: '#2563eb',
   accentColor: '#0ea5e9',
   themeMode: 'light',

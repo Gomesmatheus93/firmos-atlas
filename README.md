@@ -86,14 +86,14 @@ Acesse `http://localhost:5173/login` (entrar) ou `http://localhost:5173/cadastro
 
 | Empresa | URL | Usuário | Senha |
 |---|---|---|---|
-| Serraria Pro (azul Firmus, marca padrão) | `/login` | `admin@serraria.com` | `admin123` |
+| Serraria São José, com a marca **Firmus Atlas** (logo e azul Firmus) | `/login` | `admin@serraria.com` | `admin123` |
 | Verde Vale (marca verde: exemplo de white label) | `/login` | `admin@serraria.com` | `admin123` |
 
 Como `admin@serraria.com` existe nas duas empresas, o login pergunta qual abrir.
 
 Cada empresa também tem um usuário por perfil, com senha `demo123`:
 
-| Perfil | Serraria Pro | Verde Vale |
+| Perfil | Serraria São José | Verde Vale |
 |---|---|---|
 | Gerente | `gerente@serraria.com` | `gerente@verdevale.com` |
 | Produção | `producao@serraria.com` | `producao@verdevale.com` |
