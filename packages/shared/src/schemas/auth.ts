@@ -35,8 +35,6 @@ export const userSchema = z.object({
   role: z.enum(ROLES, { errorMap: () => ({ message: 'Selecione o perfil' }) }),
   active: z.boolean().default(true),
   password: z.string().min(6, 'Mínimo de 6 caracteres').optional().or(z.literal('')),
-  /** acesso ao bloco de notas privado (liberado pelo administrador) */
-  privateNotesEnabled: z.boolean().default(false),
 });
 export type UserInput = z.infer<typeof userSchema>;
 

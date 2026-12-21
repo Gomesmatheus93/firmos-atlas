@@ -42,7 +42,7 @@ export default function PrivateNotesPage() {
   const header = (
     <PageHeader
       title="Bloco de notas privado"
-      description="Anotações confidenciais, protegidas por uma senha só sua. Nem o administrador consegue ler."
+      description="Anotações confidenciais, protegidas por uma senha só sua. Cada administrador tem o próprio bloco; nada é compartilhado."
       actions={
         key ? (
           <Button variant="outline" onClick={lock}>
@@ -61,8 +61,8 @@ export default function PrivateNotesPage() {
         {header}
         <EmptyState
           icon={ShieldAlert}
-          title={blocked ? 'Bloco de notas não liberado' : 'Não foi possível abrir o bloco de notas'}
-          description={blocked ? 'O bloco de notas privado não está liberado para o seu usuário. Fale com o administrador.' : errMsg(vault.error)}
+          title={blocked ? 'Acesso exclusivo do administrador' : 'Não foi possível abrir o bloco de notas'}
+          description={blocked ? 'O bloco de notas privado é exclusivo do administrador da empresa.' : errMsg(vault.error)}
         />
       </>
     );

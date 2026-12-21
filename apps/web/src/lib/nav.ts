@@ -14,7 +14,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import type { ModuleKey, Resource } from '@atlas/shared';
+import { hasPrivateNotes, type ModuleKey, type Resource } from '@atlas/shared';
 import type { SessionUser, TenantConfig } from './types';
 
 export interface NavItem {
@@ -65,7 +65,7 @@ export function buildNav(t: TenantConfig): NavGroup[] {
     },
     {
       label: 'Pessoal',
-      items: [{ to: '/notas', label: 'Bloco de notas', icon: LockKeyhole, onlyIf: (u) => !!u?.privateNotesEnabled }],
+      items: [{ to: '/notas', label: 'Bloco de notas', icon: LockKeyhole, onlyIf: (u) => hasPrivateNotes(u?.role) }],
     },
   ];
 }

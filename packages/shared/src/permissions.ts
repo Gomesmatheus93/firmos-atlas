@@ -84,3 +84,6 @@ export function can(role: Role | undefined | null, resource: Resource, access: A
 }
 
 export const ALL_MODULES_ON: ModuleFlags = Object.fromEntries(MODULE_KEYS.map((k) => [k, true])) as ModuleFlags;
+
+/** Bloco de notas privado: exclusivo do perfil Administrador (cada um com o próprio cofre, sem compartilhar). */
+export const hasPrivateNotes = (role: Role | null | undefined): boolean => role === 'ADMIN';

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import bcrypt from 'bcryptjs';
-import { noteVaultResetSchema, noteVaultRekeySchema, noteVaultSchema, privateNoteSchema } from '@atlas/shared';
+import { hasPrivateNotes, noteVaultResetSchema, noteVaultRekeySchema, noteVaultSchema, privateNoteSchema } from '@atlas/shared';
 import { guard } from '../context';
 import { badRequest, conflict, forbidden, notFound } from '../errors';
 import { audit } from '../lib/audit';
@@ -12,14 +12,14 @@ import { audit } from '../lib/audit';
  * cofre com PBKDF2). O servidor guarda só o conteúdo cifrado e nunca recebe a senha do cofre:
  * nem administradores nem quem tiver acesso ao banco conseguem ler as notas.
  *
- * Cada usuário só enxerga o próprio cofre, e só se um administrador tiver liberado o recurso
- * para ele (User.privateNotesEnabled). A auditoria registra as ações, nunca o conteúdo.
+ * Disponível para os usuários com perfil Administrador. Cada um tem o próprio cofre: as notas
+ * não são compartilhadas, nem entre administradores. A auditoria registra as ações, nunca o conteúdo.
  */
 export async function privateNotesRoutes(app: FastifyInstance) {
-  /** Garante que o recurso está liberado para quem está logado. */
+  /** Só administradores (perfil conferido no banco, não só no token). */
   async function ensureEnabled(req: FastifyRequest) {
-    const u = await req.ctx.db.user.findFirst({ where: { id: req.ctx.userId, deletedAt: null }, select: { privateNotesEnabled: true } });
-    if (!u?.privateNotesEnabled) throw forbidden('O bloco de notas privado não está liberado para o seu usuário. Fale com o administrador.');
+    const u = await req.ctx.db.user.findFirst({ where: { id: req.ctx.userId, deletedAt: null, active: true }, select: { role: true } });
+    if (!hasPrivateNotes(u?.role)) throw forbidden('O bloco de notas privado é exclusivo do administrador da empresa.');
   }
 
   app.get('/private-notes/vault', { preHandler: guard() }, async (req) => {

@@ -42,8 +42,8 @@ async function issueTokens(app: FastifyInstance, reply: FastifyReply, user: { id
   return accessToken;
 }
 
-function userView(u: { id: string; name: string; email: string; role: Role; privateNotesEnabled?: boolean }) {
-  return { id: u.id, name: u.name, email: u.email, role: u.role, privateNotesEnabled: !!u.privateNotesEnabled };
+function userView(u: { id: string; name: string; email: string; role: Role }) {
+  return { id: u.id, name: u.name, email: u.email, role: u.role };
 }
 
 /** Slug único a partir do nome da empresa (ex.: "Móveis Silva Ltda" → "moveis-silva-ltda"). */

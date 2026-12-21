@@ -64,8 +64,6 @@ model User {
   createdAt           DateTime       @default(now())
   updatedAt           DateTime       @updatedAt
   deletedAt           DateTime?
-  /// liberado pelo administrador: acesso ao bloco de notas privado (criptografado)
-  privateNotesEnabled Boolean        @default(false)
   refreshTokens       RefreshToken[]
   noteVault           NoteVault?
   privateNotes        PrivateNote[]

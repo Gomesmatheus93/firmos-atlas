@@ -52,7 +52,7 @@ export async function settingsRoutes(app: FastifyInstance) {
         where,
         orderBy: { name: 'asc' },
         ...pageArgs(q),
-        select: { id: true, name: true, email: true, role: true, active: true, privateNotesEnabled: true, lastLoginAt: true, createdAt: true },
+        select: { id: true, name: true, email: true, role: true, active: true, lastLoginAt: true, createdAt: true },
       }),
       req.ctx.db.user.count({ where }),
     ]);
@@ -68,7 +68,7 @@ export async function settingsRoutes(app: FastifyInstance) {
     const b = userSchema.parse(req.body);
     if (!b.password) throw badRequest('Defina uma senha inicial para o usuário.');
     const u = await req.ctx.db.user.create({
-      data: { tenantId: req.ctx.tenantId, name: b.name, email: b.email, role: b.role, active: b.active, privateNotesEnabled: b.privateNotesEnabled, passwordHash: await bcrypt.hash(b.password, 10) },
+      data: { tenantId: req.ctx.tenantId, name: b.name, email: b.email, role: b.role, active: b.active, passwordHash: await bcrypt.hash(b.password, 10) },
     });
     await audit(req.ctx.db, req.ctx, 'create', 'User', u.id, `Criou o usuário ${u.name} (${u.role})`);
     return { id: u.id };
@@ -80,7 +80,6 @@ export async function settingsRoutes(app: FastifyInstance) {
     if (id === req.ctx.userId && (b.role !== 'ADMIN' || !b.active)) {
       throw badRequest('Você não pode remover o próprio acesso de administrador.');
     }
-    const before = await req.ctx.db.user.findFirst({ where: { id, deletedAt: null }, select: { privateNotesEnabled: true } });
     const u = await req.ctx.db.user.update({
       where: { id },
       data: {
@@ -88,14 +87,9 @@ export async function settingsRoutes(app: FastifyInstance) {
         email: b.email,
         role: b.role,
         active: b.active,
-        privateNotesEnabled: b.privateNotesEnabled,
         ...(b.password ? { passwordHash: await bcrypt.hash(b.password, 10) } : {}),
       },
     });
-    const prev = before?.privateNotesEnabled;
-    if (prev !== undefined && prev !== b.privateNotesEnabled) {
-      await audit(req.ctx.db, req.ctx, 'update', 'User', u.id, `${b.privateNotesEnabled ? 'Liberou' : 'Bloqueou'} o bloco de notas privado de ${u.name}`);
-    }
     if (!b.active) await prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
     await audit(req.ctx.db, req.ctx, 'update', 'User', u.id, `Alterou o usuário ${u.name}`);
     return { id: u.id };
