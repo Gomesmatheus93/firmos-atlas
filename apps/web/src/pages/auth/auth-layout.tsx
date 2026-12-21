@@ -46,10 +46,7 @@ export function AuthLayout({ children, wide = false }: { children: ReactNode; wi
         <div className="flex flex-1 items-center justify-center py-10">
           <div className={cn('w-full animate-fade-up', wide ? 'max-w-2xl' : 'max-w-md')}>{isLoading ? <Skeleton className="h-72 w-full" /> : children}</div>
         </div>
-        <p className="text-center text-xs text-muted-foreground lg:text-left">
-          © {new Date().getFullYear()} {b?.companyName}
-          {!isPlatform && b?.showPoweredBy && <span> • Powered by Firmus Atlas</span>}
-        </p>
+        <p className="text-center text-xs text-muted-foreground lg:text-left">© {new Date().getFullYear()} Firmus Tech</p>
       </main>
 
       <aside className="relative hidden overflow-hidden lg:sticky lg:top-0 lg:h-dvh bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 text-white lg:flex lg:flex-col lg:justify-center lg:px-14 lg:py-16 xl:px-20">

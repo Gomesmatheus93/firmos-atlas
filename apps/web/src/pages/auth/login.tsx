@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, ArrowRight, Building2, Eye, EyeOff, Lock, LogIn, Mail } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, LogIn, Mail } from 'lucide-react';
 import { loginSchema, type LoginInput } from '@atlas/shared';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import { getTenantSlug, setTenantSlug } from '@/lib/tenant-slug';
-import { usePublicBranding } from '@/lib/branding';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/form/field';
@@ -19,7 +18,6 @@ type TenantChoice = { slug: string; name: string; companyName: string; logoUrl: 
 export default function LoginPage() {
   const { login, status } = useAuth();
   const location = useLocation();
-  const { data: branding } = usePublicBranding();
   const [error, setError] = useState<string | null>(null);
   const [show, setShow] = useState(false);
   const [choices, setChoices] = useState<TenantChoice[] | null>(null);
@@ -35,7 +33,15 @@ export default function LoginPage() {
   const onSubmit = async (v: LoginInput) => {
     setError(null);
     try {
-      await login(v.email, v.password);
+      try {
+        await login(v.email, v.password);
+      } catch (first) {
+        // link de uma empresa (?empresa=) fixado e a conta é de outra: tenta pelo e-mail, sem a empresa fixada
+        if (pinned && first instanceof ApiError && first.status === 401) {
+          setTenantSlug(null);
+          await login(v.email, v.password);
+        } else throw first;
+      }
     } catch (e) {
       if (e instanceof ApiError && e.code === 'ESCOLHER_EMPRESA') {
         setChoices((e.details?.tenants as TenantChoice[]) ?? []);
@@ -58,10 +64,6 @@ export default function LoginPage() {
     }
   };
 
-  const unpin = () => {
-    setTenantSlug(null);
-    window.location.reload();
-  };
 
   const e = form.formState.errors;
 
@@ -113,17 +115,6 @@ export default function LoginPage() {
         <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Bem-vindo de volta!</h1>
         <p className="text-base text-muted-foreground">Entre com seu e-mail e senha para acessar sua empresa.</p>
       </div>
-      {pinned && branding?.slug && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-brand-50 px-4 py-3 text-sm text-muted-foreground ring-1 ring-inset ring-brand-100 dark:bg-brand-400/10 dark:ring-brand-400/20">
-          <Building2 className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-          <span>
-            Acessando: <strong className="font-semibold text-foreground">{branding.companyName}</strong>.
-          </span>
-          <button type="button" onClick={unpin} className="inline-flex items-center gap-1 rounded font-medium text-primary hover:underline focus-ring">
-            Entrar em outra empresa <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-          </button>
-        </div>
-      )}
       <form className="mt-8 space-y-5" onSubmit={form.handleSubmit(onSubmit)} noValidate>
         {error && (
           <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -167,18 +158,6 @@ export default function LoginPage() {
         </p>
       )}
 
-      {import.meta.env.DEV && (
-        <div className="mt-8 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-          <p className="font-medium text-foreground">Demonstração (somente em desenvolvimento)</p>
-          <p className="mt-1">
-            admin@serraria.com / admin123 —{' '}
-            <button type="button" className="font-medium text-primary hover:underline" onClick={() => form.reset({ email: 'admin@serraria.com', password: 'admin123' })}>
-              preencher
-            </button>{' '}
-            (tem acesso às duas empresas de exemplo: o sistema pergunta qual abrir)
-          </p>
-        </div>
-      )}
     </AuthLayout>
   );
 }
