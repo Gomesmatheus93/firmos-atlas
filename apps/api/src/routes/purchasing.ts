@@ -8,6 +8,7 @@ import { audit } from '../lib/audit';
 import { contains, orderBy, pageArgs, parseList, toDateOnly } from '../lib/http';
 import { cancelPurchase, createPurchase, receivePurchase, updatePurchase } from '../services/purchases';
 import { rawEntry, rawExit } from '../services/raw-stock';
+import { assertRefs } from '../lib/refs';
 
 export async function purchasingRoutes(app: FastifyInstance) {
   // ───────── Fornecedores ─────────
@@ -188,6 +189,7 @@ export async function purchasingRoutes(app: FastifyInstance) {
   app.post('/raw-stock/adjust', { preHandler: guard('estoque_mp', 'write') }, async (req) => {
     const b = rawAdjustSchema.parse(req.body);
     return req.ctx.db.$transaction(async (tx) => {
+      await assertRefs(tx, [{ model: 'rawMaterialStock', ids: b.stockId, label: 'Linha de estoque' }, { model: 'material', ids: b.materialId, label: 'Material' }]);
       let stockId = b.stockId ?? null;
       if (!stockId) {
         // ajuste numa dimensão nova: cria a linha via entrada zero

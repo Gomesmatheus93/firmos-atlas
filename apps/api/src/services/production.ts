@@ -9,6 +9,7 @@ import { getVertical } from '../verticals';
 import { consumeMaterial, materialBalance } from './raw-stock';
 import { fgEntry, fgReserve } from './finished-goods';
 import { syncOrderStatus } from './order-sync';
+import { assertRefs } from '../lib/refs';
 
 type Who = Pick<Ctx, 'tenantId' | 'userId' | 'userName'> & { tenant?: { vertical: string } };
 
@@ -55,6 +56,11 @@ export async function requirementsFor(tx: Db, productId: string, qty: number, h?
 export async function createProductionOrder(tx: Db, who: Who, b: ProductionOrderInput & { salesOrderItemId?: string | null }, vertical = 'serraria') {
   const product = await tx.product.findFirst({ where: { id: b.productId, deletedAt: null } });
   if (!product) throw notFound('Produto');
+  await assertRefs(tx, [
+    { model: 'employee', ids: b.responsibleId, label: 'Responsável' },
+    { model: 'salesOrder', ids: b.salesOrderId, label: 'Pedido', where: { deletedAt: null } },
+    { model: 'salesOrderItem', ids: b.salesOrderItemId, label: 'Item do pedido' },
+  ]);
   const number = await nextNumber(tx, who.tenantId, 'production');
   const steps = getVertical(vertical).productionSteps;
   const op = await tx.productionOrder.create({

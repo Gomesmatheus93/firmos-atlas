@@ -4,6 +4,7 @@ import type { Db, TenantDb } from '../db';
 import { businessRule, notFound } from '../errors';
 import { audit } from '../lib/audit';
 import { toDateOnly, todayDateOnly } from '../lib/http';
+import { assertRefs } from '../lib/refs';
 
 type Who = { tenantId: string; userId: string; userName: string };
 const D = (v: Prisma.Decimal.Value) => new Prisma.Decimal(v);
@@ -39,6 +40,12 @@ export async function createTitles(db: TenantDb, who: Who, b: TitleInput) {
   if (b.kind === 'RECEBER' && b.supplierId) throw businessRule('Contas a receber devem ser vinculadas a clientes.');
   if (b.kind === 'PAGAR' && b.customerId) throw businessRule('Contas a pagar devem ser vinculadas a fornecedores.');
   return db.$transaction(async (tx) => {
+    await assertRefs(tx, [
+      { model: 'customer', ids: b.customerId, label: 'Cliente' },
+      { model: 'supplier', ids: b.supplierId, label: 'Fornecedor' },
+      { model: 'financialCategory', ids: b.categoryId, label: 'Categoria' },
+      { model: 'financialAccount', ids: (b as { accountId?: string | null }).accountId, label: 'Conta financeira' },
+    ]);
     const issue = toDateOnly(b.issueDate ?? null) ?? todayDateOnly();
     const due = toDateOnly(b.dueDate)!;
     const n = b.repeatMonths ?? 1;
@@ -78,6 +85,7 @@ export async function updateTitle(db: TenantDb, who: Who, id: string, b: { descr
   if (!t) throw notFound('Conta');
   if (t.status === 'CANCELADO' || t.status === 'PAGO') throw businessRule('Títulos quitados ou cancelados não podem ser alterados.');
   if (D(b.amount).lt(t.paidAmount)) throw businessRule('O valor não pode ser menor que o já pago.');
+  await assertRefs(db, [{ model: 'financialCategory', ids: b.categoryId, label: 'Categoria' }]);
   if ((t.salesOrderId || t.purchaseId) && !D(b.amount).eq(t.amount)) throw businessRule('O valor de parcelas geradas por pedidos ou compras não pode ser alterado aqui.');
   const r = await db.financialTitle.update({
     where: { id },

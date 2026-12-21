@@ -8,6 +8,7 @@ import { audit } from '../lib/audit';
 import { contains, orderBy, pageArgs, parseList, todayDateOnly, toDateOnly } from '../lib/http';
 import { createProductionOrder, moveProductionOrder, requirementsFor } from '../services/production';
 import { consumeMaterial } from '../services/raw-stock';
+import { assertRefs } from '../lib/refs';
 
 const include = {
   product: { select: { id: true, sku: true, name: true, category: true, photoUrl: true, isCustom: true } },
@@ -91,6 +92,7 @@ export async function productionRoutes(app: FastifyInstance) {
     const op = await req.ctx.db.productionOrder.findFirst({ where: { id } });
     if (!op) throw notFound('Ordem de produção');
     const started = op.status !== 'AGUARDANDO';
+    await assertRefs(req.ctx.db, [{ model: 'product', ids: b.productId, label: 'Produto', where: { deletedAt: null } }, { model: 'employee', ids: b.responsibleId, label: 'Responsável' }, { model: 'salesOrder', ids: b.salesOrderId, label: 'Pedido' }]);
     if (started && (b.productId !== op.productId || b.quantity !== op.quantity)) {
       throw businessRule('Produto e quantidade não podem ser alterados depois que a OP foi iniciada.');
     }
@@ -137,6 +139,7 @@ export async function productionRoutes(app: FastifyInstance) {
     return req.ctx.db.$transaction(async (tx) => {
       const op = await tx.productionOrder.findFirst({ where: { id } });
       if (!op) throw notFound('Ordem de produção');
+      await assertRefs(tx, [{ model: 'material', ids: b.materialId, label: 'Material' }]);
       if (b.deductStock) {
         await consumeMaterial(tx, req.ctx, { materialId: b.materialId, quantity: b.quantity, type: 'PERDA', reason: `Refugo OP nº ${op.number}: ${b.reason}`, refType: 'LOSS', refId: op.id, allowNegative: true });
       }

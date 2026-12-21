@@ -6,6 +6,7 @@ import { audit } from '../lib/audit';
 import { nextNumber } from '../lib/sequence';
 import { addDays, toDateOnly } from '../lib/http';
 import { rawEntry, rawExit } from './raw-stock';
+import { assertRefs } from '../lib/refs';
 
 type Who = Pick<Ctx, 'tenantId' | 'userId' | 'userName'>;
 
@@ -29,6 +30,7 @@ function computeItems(tenantId: string, items: PurchaseInput['items']) {
 
 export async function createPurchase(db: TenantDb, who: Who, b: PurchaseInput) {
   return db.$transaction(async (tx) => {
+    await assertRefs(tx, [{ model: 'supplier', ids: b.supplierId, label: 'Fornecedor', where: { deletedAt: null } }, { model: 'material', ids: b.items.map((i) => i.materialId), label: 'Material', where: { deletedAt: null } }]);
     const items = computeItems(who.tenantId, b.items);
     const itemsTotal = items.reduce((s, i) => s.plus(i.total), D(0));
     const number = await nextNumber(tx, who.tenantId, 'purchase');
@@ -61,6 +63,7 @@ export async function updatePurchase(db: TenantDb, who: Who, id: string, b: Purc
     const cur = await tx.purchase.findFirst({ where: { id, deletedAt: null } });
     if (!cur) throw notFound('Compra');
     if (cur.status !== 'PEDIDO') throw businessRule('Só é possível editar compras com status "Pedido".');
+    await assertRefs(tx, [{ model: 'supplier', ids: b.supplierId, label: 'Fornecedor', where: { deletedAt: null } }, { model: 'material', ids: b.items.map((i) => i.materialId), label: 'Material', where: { deletedAt: null } }]);
     const items = computeItems(who.tenantId, b.items);
     const itemsTotal = items.reduce((s, i) => s.plus(i.total), D(0));
     await tx.purchaseItem.deleteMany({ where: { purchaseId: id } });

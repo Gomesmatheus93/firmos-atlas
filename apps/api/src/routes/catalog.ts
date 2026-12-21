@@ -7,6 +7,7 @@ import { audit } from '../lib/audit';
 import { contains, orderBy, pageArgs, parseList } from '../lib/http';
 import { materialCostMap, productCost } from '../services/costs';
 import { ensureFgStock, fgEntry, fgExit } from '../services/finished-goods';
+import { assertRefs } from '../lib/refs';
 
 export async function catalogRoutes(app: FastifyInstance) {
   // ───────── Produtos (portas, janelas...) ─────────
@@ -75,6 +76,7 @@ export async function catalogRoutes(app: FastifyInstance) {
     const { bom, minStock, location, ...data } = b;
     const clean = { ...data, mainMaterialId: data.mainMaterialId || null, photoUrl: data.photoUrl || null };
     return db.$transaction(async (tx) => {
+      await assertRefs(tx, [{ model: 'material', ids: [clean.mainMaterialId, ...bom.map((x) => x.materialId)], label: 'Material', where: { deletedAt: null } }]);
       const p = id
         ? await tx.product.update({ where: { id }, data: clean })
         : await tx.product.create({ data: { ...clean, tenantId } });

@@ -6,6 +6,7 @@ import { audit } from '../lib/audit';
 import { nextNumber } from '../lib/sequence';
 import { getVertical } from '../verticals';
 import { markOrderDelivered, onInstallationDone } from './sales';
+import { assertRefs } from '../lib/refs';
 
 type Who = { tenantId: string; userId: string; userName: string };
 
@@ -23,6 +24,7 @@ export const parseDateTime = (v: string | null | undefined) => (v ? new Date(v.l
 
 /** Cria uma entrega manual para um pedido aprovado que ainda não tem entrega ativa. */
 export async function createDelivery(db: TenantDb, who: Who, b: { salesOrderId: string; address: string; scheduledAt?: string | null; driverId?: string | null; vehicle?: string | null; notes?: string | null }) {
+  await assertRefs(db, [{ model: 'employee', ids: b.driverId, label: 'Motorista' }]);
   return db.$transaction(async (tx) => {
     const o = await tx.salesOrder.findFirst({ where: { id: b.salesOrderId, deletedAt: null }, include: { deliveries: true } });
     if (!o) throw notFound('Pedido');
@@ -42,6 +44,7 @@ export async function updateDelivery(db: TenantDb, who: Who, id: string, b: { ad
   const d = await db.delivery.findFirst({ where: { id } });
   if (!d) throw notFound('Entrega');
   if (['ENTREGUE', 'CANCELADA'].includes(d.status)) throw businessRule('Entregas concluídas ou canceladas não podem ser alteradas.');
+  await assertRefs(db, [{ model: 'employee', ids: b.driverId, label: 'Motorista' }]);
   const at = parseDateTime(b.scheduledAt);
   const status = d.status === 'PENDENTE' && at ? 'AGENDADA' : d.status === 'AGENDADA' && !at ? 'PENDENTE' : d.status;
   const r = await db.delivery.update({ where: { id }, data: { address: b.address, scheduledAt: at, driverId: b.driverId || null, vehicle: b.vehicle || null, notes: b.notes || null, status } });
@@ -118,6 +121,7 @@ function conflictError(conflicts: ScheduleConflict[]) {
 }
 
 export async function createInstallation(db: TenantDb, who: Who & { vertical?: string }, b: { salesOrderId: string; address: string; scheduledAt?: string | null; durationHours: number; installerIds: string[]; notes?: string | null; ignoreConflicts?: boolean }) {
+  await assertRefs(db, [{ model: 'employee', ids: b.installerIds, label: 'Instalador' }]);
   return db.$transaction(async (tx) => {
     const o = await tx.salesOrder.findFirst({ where: { id: b.salesOrderId, deletedAt: null }, include: { installations: true } });
     if (!o) throw notFound('Pedido');
@@ -149,6 +153,7 @@ export async function createInstallation(db: TenantDb, who: Who & { vertical?: s
 }
 
 export async function scheduleInstallation(db: TenantDb, who: Who, id: string, b: { address: string; scheduledAt?: string | null; durationHours: number; installerIds: string[]; notes?: string | null; checklist?: { label: string; done: boolean }[]; ignoreConflicts?: boolean }) {
+  await assertRefs(db, [{ model: 'employee', ids: b.installerIds, label: 'Instalador' }]);
   return db.$transaction(async (tx) => {
     const i = await tx.installation.findFirst({ where: { id } });
     if (!i) throw notFound('Instalação');

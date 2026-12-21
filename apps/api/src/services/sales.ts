@@ -11,6 +11,7 @@ import { fgRelease, fgReserve, fgShipReserved } from './finished-goods';
 import { createProductionOrder, customScale } from './production';
 import { splitInstallments } from './purchases';
 import { syncOrderStatus } from './order-sync';
+import { assertRefs } from '../lib/refs';
 
 type Who = Pick<Ctx, 'tenantId' | 'userId' | 'userName'>;
 
@@ -23,6 +24,11 @@ export function computeTotals(b: Pick<SalesOrderInput, 'items' | 'discountType' 
 }
 
 async function buildItems(tx: Db, who: Who, b: SalesOrderInput) {
+  await assertRefs(tx, [
+    { model: 'customer', ids: b.customerId, label: 'Cliente', where: { deletedAt: null } },
+    { model: 'customerAddress', ids: b.deliveryAddressId, label: 'Endereço do cliente', where: { customerId: b.customerId } },
+    { model: 'user', ids: b.sellerId, label: 'Vendedor' },
+  ]);
   const costs = await materialCostMap(tx);
   const out = [];
   for (const i of b.items) {

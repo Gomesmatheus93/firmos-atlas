@@ -1,12 +1,14 @@
 import type { Db } from '../db';
 import type { Ctx } from '../context';
 import { businessRule } from '../errors';
+import { assertRefs } from '../lib/refs';
 
 type Who = Pick<Ctx, 'tenantId' | 'userId' | 'userName'>;
 
 export async function ensureFgStock(tx: Db, who: Who, productId: string) {
   const s = await tx.finishedGoodStock.findFirst({ where: { productId } });
   if (s) return s;
+  await assertRefs(tx, [{ model: 'product', ids: productId, label: 'Produto' }]);
   return tx.finishedGoodStock.create({ data: { tenantId: who.tenantId, productId } });
 }
 
