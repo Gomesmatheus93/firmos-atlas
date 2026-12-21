@@ -133,7 +133,7 @@ const REPORTS: Record<string, (db: Db, p: Params, tenantId: string) => Promise<R
   },
 
   async 'margem-produto'(db) {
-    const [products, costs] = await Promise.all([db.product.findMany({ where: { deletedAt: null, active: true }, include: { bom: true } }), materialCostMap(db)]);
+    const [products, costs] = await Promise.all([db.product.findMany({ where: { deletedAt: null, active: true }, include: { bom: true, stock: true } }), materialCostMap(db)]);
     const rows = products
       .map((p) => {
         const c = productCost(p, costs);
@@ -158,7 +158,7 @@ const REPORTS: Record<string, (db: Db, p: Params, tenantId: string) => Promise<R
       const r = map.get(s.id) ?? { supplier: s.name, purchases: new Set(), volume: 0, woodTotal: 0, total: 0 };
       r.purchases.add(i.purchase.id);
       r.total += i.total.toNumber();
-      if (i.material.kind === 'MADEIRA') {
+      if (i.material?.kind === 'MADEIRA') {
         r.volume += i.volume.toNumber();
         r.woodTotal += i.total.toNumber();
       }
@@ -176,13 +176,18 @@ const REPORTS: Record<string, (db: Db, p: Params, tenantId: string) => Promise<R
   },
 
   async 'compras-especie'(db, p) {
-    const items = await db.purchaseItem.findMany({ where: { purchase: { status: 'RECEBIDO', deletedAt: null, date: { gte: p.from, lte: p.to } } }, include: { material: { select: { id: true, name: true, kind: true, unit: true } } } });
+    const items = await db.purchaseItem.findMany({ where: { purchase: { status: 'RECEBIDO', deletedAt: null, date: { gte: p.from, lte: p.to } } }, include: { material: { select: { id: true, name: true, kind: true, unit: true } }, product: { select: { id: true, name: true } } } });
     const map = new Map<string, { material: string; kind: string; unit: string; volume: number; total: number }>();
     for (const i of items) {
-      const r = map.get(i.materialId) ?? { material: i.material.name, kind: i.material.kind === 'MADEIRA' ? 'Madeira' : 'Insumo', unit: i.material.unit === 'm3' ? 'm³' : i.material.unit, volume: 0, total: 0 };
+      const key = i.materialId ?? i.productId ?? '';
+      const r =
+        map.get(key) ??
+        (i.material
+          ? { material: i.material.name, kind: i.material.kind === 'MADEIRA' ? 'Madeira' : 'Insumo', unit: i.material.unit === 'm3' ? 'm³' : i.material.unit, volume: 0, total: 0 }
+          : { material: i.product?.name ?? '—', kind: 'Mercadoria (revenda)', unit: 'un', volume: 0, total: 0 });
       r.volume += i.volume.toNumber();
       r.total += i.total.toNumber();
-      map.set(i.materialId, r);
+      map.set(key, r);
     }
     const rows = [...map.values()].map((r) => ({ ...r, volume: Math.round(r.volume * 1000) / 1000, avg: r.volume ? r2(r.total / r.volume) : 0, total: r2(r.total) })).sort((a, b) => b.total - a.total);
     return {
@@ -198,7 +203,7 @@ const REPORTS: Record<string, (db: Db, p: Params, tenantId: string) => Promise<R
   async 'custo-madeira'(db, p) {
     const items = await db.purchaseItem.findMany({ where: { material: { kind: 'MADEIRA' }, purchase: { status: 'RECEBIDO', deletedAt: null, date: { gte: p.from, lte: p.to } } }, include: { material: { select: { name: true } }, purchase: { select: { date: true } } } });
     const byMat = new Map<string, number>();
-    for (const i of items) byMat.set(i.material.name, (byMat.get(i.material.name) ?? 0) + i.volume.toNumber());
+    for (const i of items) byMat.set(i.material!.name, (byMat.get(i.material!.name) ?? 0) + i.volume.toNumber());
     const top = [...byMat.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n);
     const months = monthsBetween(p.from, p.to);
     const rows = months.map((m) => {
@@ -206,7 +211,7 @@ const REPORTS: Record<string, (db: Db, p: Params, tenantId: string) => Promise<R
       const v = its.reduce((s, i) => s + i.volume.toNumber(), 0);
       const row: Row = { month: monthLabel(m), avg: v ? r2(its.reduce((s, i) => s + i.total.toNumber(), 0) / v) : null, volume: Math.round(v * 1000) / 1000 };
       top.forEach((name, idx) => {
-        const x = its.filter((i) => i.material.name === name);
+        const x = its.filter((i) => i.material!.name === name);
         const xv = x.reduce((s, i) => s + i.volume.toNumber(), 0);
         row[`s${idx}`] = xv ? r2(x.reduce((s, i) => s + i.total.toNumber(), 0) / xv) : null;
       });
@@ -230,7 +235,7 @@ const REPORTS: Record<string, (db: Db, p: Params, tenantId: string) => Promise<R
     const rows: Row[] = [
       ...raw.map((s) => ({ group: 'Matéria-prima', item: `${s.material.name}${s.form ? ` — ${s.form.toLowerCase()} ${s.thicknessCm ?? ''}×${s.widthCm ?? ''}cm ${s.lengthM ?? ''}m` : ''}`, location: s.location, qty: Math.round(s.quantity.toNumber() * 1000) / 1000, unit: s.material.unit === 'm3' ? 'm³' : s.material.unit, unitCost: r2(s.avgCost.toNumber()), value: r2(s.quantity.toNumber() * s.avgCost.toNumber()) })),
       ...fg.map((s) => {
-        const c = productCost(s.product, costs).total;
+        const c = productCost({ ...s.product, stock: s }, costs).total;
         return { group: 'Produto acabado', item: `${s.product.sku} — ${s.product.name}`, location: s.location, qty: s.quantity, unit: 'un', unitCost: c, value: r2(c * s.quantity) };
       }),
     ].sort((a, b) => (a.group === b.group ? Number(b.value) - Number(a.value) : a.group < b.group ? -1 : 1));

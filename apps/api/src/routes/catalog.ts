@@ -31,7 +31,7 @@ export async function catalogRoutes(app: FastifyInstance) {
       materialCostMap(req.ctx.db),
     ]);
     const data = rows.map(({ bom, stock, ...p }) => {
-      const c = productCost({ laborCost: p.laborCost, bom }, costs);
+      const c = productCost({ laborCost: p.laborCost, bom, stock }, costs);
       const price = p.salePrice.toNumber();
       return {
         ...p,
@@ -49,7 +49,7 @@ export async function catalogRoutes(app: FastifyInstance) {
     const rows = await req.ctx.db.product.findMany({
       where: { deletedAt: null, active: true },
       orderBy: { name: 'asc' },
-      select: { id: true, sku: true, name: true, category: true, salePrice: true, isCustom: true, heightCm: true, widthCm: true, stock: { select: { quantity: true, reserved: true } } },
+      select: { id: true, sku: true, name: true, category: true, salePrice: true, isCustom: true, isService: true, heightCm: true, widthCm: true, stock: { select: { quantity: true, reserved: true } } },
     });
     return rows.map(({ stock, ...p }) => ({ ...p, available: (stock?.quantity ?? 0) - (stock?.reserved ?? 0) }));
   });
@@ -119,6 +119,7 @@ export async function catalogRoutes(app: FastifyInstance) {
       where: {
         product: {
           deletedAt: null,
+          isService: false,
           ...(q.f.category ? { category: q.f.category } : {}),
           ...(q.q ? { OR: [{ name: contains(q.q) }, { sku: contains(q.q) }] } : {}),
         },
@@ -129,7 +130,7 @@ export async function catalogRoutes(app: FastifyInstance) {
     let data = rows.map(({ product: { bom, ...product }, ...s }) => {
       const available = s.quantity - s.reserved;
       const status = s.quantity <= 0 ? 'ZERADO' : s.minQuantity > 0 && available <= s.minQuantity ? 'BAIXO' : 'OK';
-      const unitCost = productCost({ laborCost: product.laborCost, bom }, costs).total;
+      const unitCost = productCost({ laborCost: product.laborCost, bom, stock: s }, costs).total;
       return { ...s, product, available, status, unitCost, value: Math.max(0, s.quantity) * unitCost, saleValue: Math.max(0, s.quantity) * product.salePrice.toNumber() };
     });
     if (q.f.only !== 'all') data = data.filter((r) => r.quantity !== 0 || r.minQuantity > 0 || r.reserved > 0);

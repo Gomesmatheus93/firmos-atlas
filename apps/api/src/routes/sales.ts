@@ -6,6 +6,7 @@ import { businessRule, notFound } from '../errors';
 import { audit } from '../lib/audit';
 import { contains, orderBy, pageArgs, parseList, todayDateOnly, toDateOnly } from '../lib/http';
 import { approveOrder, cancelOrder, createOrder, markOrderDelivered, updateOrder } from '../services/sales';
+import { tenantModules } from '../tenants';
 
 const orderInclude = {
   customer: { select: { id: true, name: true, phone: true, whatsapp: true } },
@@ -175,7 +176,7 @@ export async function salesRoutes(app: FastifyInstance) {
   app.put('/sales-orders/:id', { preHandler: guard('vendas', 'write') }, async (req) => updateOrder(req.ctx.db, req.ctx, (req.params as { id: string }).id, salesOrderSchema.parse(req.body)));
   app.post('/sales-orders/:id/approve', { preHandler: guard('vendas', 'write') }, async (req) => {
     const b = orderApproveSchema.parse(req.body ?? {});
-    return approveOrder(req.ctx.db, { ...req.ctx, vertical: req.ctx.tenant.vertical }, (req.params as { id: string }).id, { deliveryDate: b.deliveryDate || null, installationDate: b.installationDate || null });
+    return approveOrder(req.ctx.db, { ...req.ctx, vertical: req.ctx.tenant.vertical, production: tenantModules(req.ctx.tenant).producao }, (req.params as { id: string }).id, { deliveryDate: b.deliveryDate || null, installationDate: b.installationDate || null });
   });
   app.post('/sales-orders/:id/cancel', { preHandler: guard('vendas', 'write') }, async (req) => cancelOrder(req.ctx.db, req.ctx, (req.params as { id: string }).id));
   /** Retirada no balcão (pedido sem entrega): baixa as reservas e conclui. */

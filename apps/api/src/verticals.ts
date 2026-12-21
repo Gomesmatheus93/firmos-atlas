@@ -1,9 +1,9 @@
 import type { VerticalDefinition } from '@atlas/shared';
-import { serraria } from '@atlas/vertical-serraria';
+import { VERTICALS, VERTICALS_BY_ID, serraria } from '@atlas/verticals';
 
-/** Registro de setores disponíveis. Para um novo setor: crie packages/verticals/<id> e registre aqui. */
-export const VERTICALS: Record<string, VerticalDefinition> = { serraria };
+/** Nichos (setores) disponíveis. Para um novo nicho: crie packages/verticals/src/<id>.ts e inclua em VERTICALS. */
+export { VERTICALS };
 
 export function getVertical(id: string | null | undefined): VerticalDefinition {
-  return VERTICALS[id ?? ''] ?? serraria;
+  return VERTICALS_BY_ID[id ?? ''] ?? serraria;
 }

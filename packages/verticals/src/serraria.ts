@@ -7,7 +7,12 @@ import { ALL_MODULES_ON, type VerticalDefinition } from '@atlas/shared';
  */
 export const serraria: VerticalDefinition = {
   id: 'serraria',
-  name: 'Serraria e fábrica de esquadrias de madeira',
+  name: 'Serraria e esquadrias de madeira',
+  group: 'industria',
+  description: 'Compra de madeira em m³, ficha técnica, produção, entrega e instalação de portas e janelas.',
+  examples: 'serrarias, madeireiras, fábricas de portas e janelas',
+  icon: 'Trees',
+  orderDefaults: { hasDelivery: true, hasInstallation: false },
   labels: {
     modules: {
       compras: 'Compras de madeira',
@@ -28,6 +33,9 @@ export const serraria: VerticalDefinition = {
     products: 'Portas, janelas e peças',
     supplier: 'Fornecedor',
     suppliers: 'Fornecedores',
+    mainMaterial: 'Madeira principal',
+    purchase: 'compra de madeira',
+    installation: 'Instalação',
   },
   materialKinds: [
     { value: 'MADEIRA', label: 'Madeira (espécie)', defaultUnit: 'm3', usesDimensions: true },
@@ -91,4 +99,3 @@ export const serraria: VerticalDefinition = {
   ],
 };
 
-export default serraria;

@@ -35,8 +35,9 @@ export async function createTenant(input: CreateTenantInput) {
       companyName: input.companyName,
       systemName: input.systemName ?? null,
       tagline: input.tagline ?? 'Gestão empresarial',
-      primaryColor: input.primaryColor ?? '#5b3a1e',
-      accentColor: input.accentColor ?? '#d4a24c',
+      // azul Firmus como padrão; cada empresa pode trocar em Configurações → Marca
+      primaryColor: input.primaryColor ?? '#2563eb',
+      accentColor: input.accentColor ?? '#0ea5e9',
       cnpj: input.cnpj ?? null,
       phone: input.phone ?? null,
       email: input.email ?? null,

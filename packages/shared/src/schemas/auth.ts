@@ -8,6 +8,17 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+/** Cadastro self-service: cria a empresa (no nicho escolhido) e o usuário administrador. */
+export const signupSchema = z.object({
+  vertical: z.string().min(1, 'Escolha o nicho do seu negócio'),
+  companyName: z.string().trim().min(2, 'Informe o nome da empresa').max(120),
+  name: z.string().trim().min(2, 'Informe seu nome').max(120),
+  email: z.string().trim().toLowerCase().email('Informe um e-mail válido'),
+  phone: z.string().trim().max(20).optional().nullable(),
+  password: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres').max(100),
+});
+export type SignupInput = z.infer<typeof signupSchema>;
+
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().email('Informe um e-mail válido'),
   tenantSlug: z.string().optional(),

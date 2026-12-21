@@ -196,9 +196,9 @@ importers:
       '@atlas/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@atlas/vertical-serraria':
+      '@atlas/verticals':
         specifier: workspace:*
-        version: link:../../packages/verticals/serraria
+        version: link:../../packages/verticals
       '@fastify/cookie':
         specifier: ^11.0.1
         version: 11.1.6
@@ -391,11 +391,11 @@ importers:
         specifier: ^3.24.1
         version: 3.25.76
 
-  packages/verticals/serraria:
+  packages/verticals:
     dependencies:
       '@atlas/shared':
         specifier: workspace:*
-        version: link:../../shared
+        version: link:../shared
 
 packages:
 

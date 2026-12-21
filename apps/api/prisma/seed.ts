@@ -26,14 +26,14 @@ async function main() {
   console.log('→ Limpando banco...');
   await truncateAll();
 
-  console.log('→ Criando tenant "Serraria Pro" (marrom/madeira)...');
+  console.log('→ Criando tenant "Serraria Pro" (azul Firmus)...');
   const a = await createTenant({
     slug: 'serraria-pro',
     companyName: 'Serraria São José Ltda',
     systemName: 'Serraria Pro',
     tagline: 'Gestão empresarial',
-    primaryColor: '#5b3a1e',
-    accentColor: '#d4a24c',
+    primaryColor: '#2563eb',
+    accentColor: '#0ea5e9',
     cnpj: '12.345.678/0001-95',
     phone: '(66) 3521-4400',
     email: 'contato@serrariasaojose.com.br',

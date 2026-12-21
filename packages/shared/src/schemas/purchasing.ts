@@ -24,8 +24,11 @@ export const materialSchema = z.object({
 });
 export type MaterialInput = z.infer<typeof materialSchema>;
 
-export const purchaseItemSchema = z.object({
-  materialId: idSchema,
+export const purchaseItemBaseSchema = z.object({
+  /** matéria-prima (estoque de MP) … */
+  materialId: z.string().min(1).nullable().optional(),
+  /** … ou mercadoria para revenda (estoque de produtos). Exatamente um dos dois. */
+  productId: z.string().min(1).nullable().optional(),
   form: z.string().nullable().optional(),
   thicknessCm: optNumber,
   widthCm: optNumber,
@@ -33,6 +36,10 @@ export const purchaseItemSchema = z.object({
   quantity: positive('Quantidade'),
   volume: positive('Volume/quantidade'),
   unitPrice: money,
+});
+export const purchaseItemSchema = purchaseItemBaseSchema.refine((i) => !!i.materialId !== !!i.productId, {
+  message: 'Escolha o material ou a mercadoria do item',
+  path: ['materialId'],
 });
 
 export const purchaseSchema = z.object({

@@ -6,13 +6,17 @@ import {
   forgotPasswordSchema,
   loginSchema,
   resetPasswordSchema,
+  signupSchema,
+  VERTICAL_GROUPS,
   type Role,
 } from '@atlas/shared';
 import { forTenant, prisma } from '../db';
 import { env } from '../env';
-import { badRequest, unauthorized } from '../errors';
+import { AppError, badRequest, conflict, unauthorized } from '../errors';
 import { guard } from '../context';
-import { publicBranding, resolveTenant, tenantConfig } from '../tenants';
+import { findTenantExact, PLATFORM_BRANDING, publicBranding, tenantConfig } from '../tenants';
+import { createTenant } from '../services/tenant-bootstrap';
+import { getVertical, VERTICALS } from '../verticals';
 import { audit } from '../lib/audit';
 
 const REFRESH_COOKIE = 'atlas_rt';
@@ -42,13 +46,59 @@ function userView(u: { id: string; name: string; email: string; role: Role }) {
   return { id: u.id, name: u.name, email: u.email, role: u.role };
 }
 
+/** Slug único a partir do nome da empresa (ex.: "Móveis Silva Ltda" → "moveis-silva-ltda"). */
+async function uniqueSlug(name: string) {
+  const base =
+    name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'empresa';
+  for (let i = 1; i < 1000; i++) {
+    const slug = i === 1 ? base : `${base}-${i}`;
+    if (!(await prisma.tenant.findUnique({ where: { slug } }))) return slug;
+  }
+  throw conflict('Não foi possível gerar um endereço para a empresa. Tente outro nome.');
+}
+
 export async function authRoutes(app: FastifyInstance) {
-  // Marca pública do tenant (tela de login, favicon e título antes de autenticar)
+  // Marca pública: da empresa (por ?slug= ou domínio próprio) ou, sem empresa identificada, a da plataforma
   app.get('/public/tenant', async (req) => {
     const q = req.query as { slug?: string };
-    const t = await resolveTenant({ slug: q.slug, host: req.headers['x-forwarded-host']?.toString() ?? req.hostname });
-    if (!t) throw badRequest('Nenhuma empresa configurada. Rode o seed ou `pnpm tenant:create`.');
-    return publicBranding(t);
+    const t = await findTenantExact({ slug: q.slug, host: req.headers['x-forwarded-host']?.toString() ?? req.hostname });
+    return t ? publicBranding(t) : PLATFORM_BRANDING;
+  });
+
+  // Nichos disponíveis no cadastro
+  app.get('/public/verticals', async () => ({
+    groups: VERTICAL_GROUPS,
+    verticals: VERTICALS.map((v) => ({ id: v.id, name: v.name, group: v.group, description: v.description, examples: v.examples, icon: v.icon, modules: v.defaultModules, labels: v.labels.modules })),
+  }));
+
+  // Cadastro self-service: cria a empresa já configurada para o nicho e entra no sistema
+  app.post('/auth/signup', { config: { rateLimit: { max: env.isTest ? 1000 : 5, timeWindow: '10 minutes' } } }, async (req, reply) => {
+    const b = signupSchema.parse(req.body);
+    const v = VERTICALS.find((x) => x.id === b.vertical);
+    if (!v) throw badRequest('Nicho inválido.');
+    const slug = await uniqueSlug(b.companyName);
+    const tenant = await createTenant({
+      slug,
+      companyName: b.companyName,
+      systemName: b.companyName,
+      tagline: getVertical(v.id).name,
+      vertical: v.id,
+      phone: b.phone || null,
+      email: b.email,
+      admin: { name: b.name, email: b.email, password: b.password },
+      withSuggestedMaterials: true,
+    });
+    const user = await prisma.user.findFirstOrThrow({ where: { tenantId: tenant.id, email: b.email } });
+    await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    const accessToken = await issueTokens(app, reply, user);
+    await audit(forTenant(tenant.id), { tenantId: tenant.id, userId: user.id, userName: user.name }, 'create', 'Tenant', tenant.id, `Criou a empresa ${tenant.companyName} (nicho: ${v.name})`);
+    return { accessToken, user: userView(user), tenant: tenantConfig(tenant) };
   });
 
   app.post(
@@ -56,13 +106,23 @@ export async function authRoutes(app: FastifyInstance) {
     { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
     async (req, reply) => {
       const body = loginSchema.parse(req.body);
-      const tenant = await resolveTenant({ slug: body.tenantSlug, host: req.hostname });
-      if (!tenant) throw unauthorized('Empresa não encontrada.');
-      const user = await prisma.user.findFirst({
-        where: { tenantId: tenant.id, email: body.email, deletedAt: null },
+      // empresa explícita (?empresa= / domínio próprio) ou descoberta pelo e-mail
+      const scoped = await findTenantExact({ slug: body.tenantSlug, host: req.headers['x-forwarded-host']?.toString() ?? req.hostname });
+      const candidates = await prisma.user.findMany({
+        where: { email: body.email, deletedAt: null, ...(scoped ? { tenantId: scoped.id } : {}), tenant: { active: true } },
+        include: { tenant: true },
       });
-      const ok = user ? await bcrypt.compare(body.password, user.passwordHash) : false;
-      if (!user || !ok) throw unauthorized('E-mail ou senha incorretos.');
+      const matches = [];
+      for (const u of candidates) if (await bcrypt.compare(body.password, u.passwordHash)) matches.push(u);
+      if (!matches.length) throw unauthorized('E-mail ou senha incorretos.');
+      if (matches.length > 1) {
+        // a mesma pessoa em mais de uma empresa: o front pergunta qual abrir e reenvia com tenantSlug
+        throw new AppError(409, 'ESCOLHER_EMPRESA', 'Você tem acesso a mais de uma empresa. Escolha qual deseja abrir.', {
+          tenants: matches.map((m) => ({ slug: m.tenant.slug, name: m.tenant.systemName || m.tenant.companyName, companyName: m.tenant.companyName, logoUrl: m.tenant.logoUrl, primaryColor: m.tenant.primaryColor })),
+        });
+      }
+      const user = matches[0]!;
+      const tenant = user.tenant;
       if (!user.active) throw unauthorized('Usuário desativado. Fale com o administrador.');
       await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
       const accessToken = await issueTokens(app, reply, user);
@@ -97,20 +157,17 @@ export async function authRoutes(app: FastifyInstance) {
     { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } },
     async (req) => {
       const body = forgotPasswordSchema.parse(req.body);
-      const tenant = await resolveTenant({ slug: body.tenantSlug, host: req.hostname });
-      const user = tenant
-        ? await prisma.user.findFirst({ where: { tenantId: tenant.id, email: body.email, deletedAt: null, active: true } })
-        : null;
-      if (user) {
+      const scoped = await findTenantExact({ slug: body.tenantSlug, host: req.headers['x-forwarded-host']?.toString() ?? req.hostname });
+      // sem empresa identificada: um link para cada empresa em que o e-mail tem acesso
+      const users = await prisma.user.findMany({ where: { email: body.email, deletedAt: null, active: true, ...(scoped ? { tenantId: scoped.id } : {}) }, include: { tenant: { select: { slug: true } } } });
+      for (const user of users) {
         const token = randomBytes(32).toString('base64url');
         await prisma.user.update({
           where: { id: user.id },
           data: { resetTokenHash: sha256(token), resetTokenExpiry: new Date(Date.now() + 3600_000) },
         });
-        // SIMULADO: em desenvolvimento o link é exibido no console da API (não há envio de e-mail configurado).
-        app.log.warn(
-          `[RECUPERAÇÃO DE SENHA — e-mail simulado] Para ${user.email}: ${env.PUBLIC_URL}/redefinir-senha?token=${token}&empresa=${tenant!.slug}`,
-        );
+        // SIMULADO: o link é exibido no console da API (não há envio de e-mail configurado).
+        app.log.warn(`[RECUPERAÇÃO DE SENHA — e-mail simulado] Para ${user.email}: ${env.PUBLIC_URL}/redefinir-senha?token=${token}&empresa=${user.tenant.slug}`);
       }
       // resposta igual existindo ou não o e-mail (não revela usuários)
       return { ok: true, message: 'Se o e-mail estiver cadastrado, enviaremos as instruções de recuperação.' };

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
-import { formatCurrency, isoDate, purchaseSchema, round2, toNumber, unitLabel, woodVolume } from '@atlas/shared';
+import { formatCurrency, isoDate, purchaseItemBaseSchema, purchaseSchema, round2, toNumber, unitLabel, woodVolume } from '@atlas/shared';
 import { get, post, put } from '@/lib/api';
 import { useTenant } from '@/lib/auth';
 import { useOptions } from '@/hooks/use-options';
@@ -24,13 +24,29 @@ export interface MaterialOption {
   avgCost: number;
 }
 
+/** No formulário o item escolhe um "ref": `m:<id>` (material) ou `p:<id>` (mercadoria para revenda). */
 const formSchema = purchaseSchema.extend({
-  items: z.array(purchaseSchema.shape.items.element.extend({ manualVolume: z.boolean().optional() })).min(1, 'Adicione pelo menos um item'),
+  items: z
+    .array(
+      purchaseItemBaseSchema.extend({
+        ref: z.string().min(1, 'Escolha o item'),
+        manualVolume: z.boolean().optional(),
+      }),
+    )
+    .min(1, 'Adicione pelo menos um item'),
 });
+interface ProductOption {
+  id: string;
+  sku: string;
+  name: string;
+  isService: boolean;
+}
 type FormValues = z.input<typeof formSchema>;
 
-const emptyItem = (materialId = ''): FormValues['items'][number] => ({
-  materialId,
+const emptyItem = (ref = ''): FormValues['items'][number] => ({
+  ref,
+  materialId: null,
+  productId: null,
   form: 'TABUA',
   thicknessCm: null,
   widthCm: null,
@@ -52,14 +68,15 @@ interface PurchaseDetail {
   firstDueDate: string;
   intervalDays: number;
   notes: string | null;
-  items: { materialId: string; form: string | null; thicknessCm: number | null; widthCm: number | null; lengthM: number | null; quantity: number; volume: number; unitPrice: number }[];
+  items: { materialId: string | null; productId: string | null; form: string | null; thicknessCm: number | null; widthCm: number | null; lengthM: number | null; quantity: number; volume: number; unitPrice: number }[];
 }
 
 export function PurchaseSheet({ open, id, onClose, onNewSupplier }: { open: boolean; id: string | null; onClose: () => void; onNewSupplier: () => void }) {
+  const t = useTenant();
   const detail = useQuery({ queryKey: ['purchase', id], queryFn: () => get<PurchaseDetail>(`/purchases/${id}`), enabled: !!id && open });
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent title={id ? 'Editar compra' : 'Nova compra de madeira'} description="Itens, valores e condições de pagamento." size="xl">
+      <SheetContent title={id ? 'Editar compra' : `Nova ${t.vertical.labels.purchase.toLowerCase()}`} description="Itens, valores e condições de pagamento." size="xl">
         {id && !detail.data ? (
           <div className="space-y-3 p-5">
             <Skeleton className="h-10" />
@@ -76,7 +93,10 @@ export function PurchaseSheet({ open, id, onClose, onNewSupplier }: { open: bool
 function PurchaseForm({ initial, onClose, onNewSupplier }: { initial?: PurchaseDetail; onClose: () => void; onNewSupplier: () => void }) {
   const t = useTenant();
   const suppliers = useOptions('/suppliers/options');
-  const materials = useOptions<MaterialOption>('/materials/options');
+  const mods = t.modules;
+  const materials = useOptions<MaterialOption>('/materials/options', '/materials/options', mods.estoque_mp);
+  const products = useOptions<ProductOption>('/products/options', '/products/options', mods.estoque_acabados);
+  const resale = (products.data ?? []).filter((p) => !p.isService);
   const today = isoDate();
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -91,7 +111,7 @@ function PurchaseForm({ initial, onClose, onNewSupplier }: { initial?: PurchaseD
           firstDueDate: initial.firstDueDate.slice(0, 10),
           intervalDays: initial.intervalDays,
           notes: initial.notes ?? '',
-          items: initial.items.map((i) => ({ ...i, manualVolume: true })),
+          items: initial.items.map((i) => ({ ...i, ref: i.productId ? `p:${i.productId}` : `m:${i.materialId}`, manualVolume: true })),
         }
       : { supplierId: '', date: today, invoiceNumber: '', freight: 0, paymentMethod: t.settings.paymentMethods[0] ?? '', installments: 1, firstDueDate: today, intervalDays: 30, notes: '', items: [emptyItem()] },
   });
@@ -104,10 +124,19 @@ function PurchaseForm({ initial, onClose, onNewSupplier }: { initial?: PurchaseD
 
   const m = useApiMutation(
     (v: FormValues) => {
-      const body = { ...v, items: v.items.map(({ manualVolume: _m, ...i }) => i) };
+      const body = {
+        ...v,
+        items: v.items.map(({ manualVolume: _m, ref, ...i }) => ({
+          ...i,
+          materialId: ref.startsWith('m:') ? ref.slice(2) : null,
+          productId: ref.startsWith('p:') ? ref.slice(2) : null,
+          // mercadoria: quantidade = volume (em unidades), sem medidas
+          ...(ref.startsWith('p:') ? { form: null, thicknessCm: null, widthCm: null, lengthM: null, volume: i.quantity } : {}),
+        })),
+      };
       return initial ? put(`/purchases/${initial.id}`, body) : post('/purchases', body);
     },
-    { success: initial ? 'Compra atualizada.' : 'Compra registrada. Ao receber a madeira, marque como “Recebido” para dar entrada no estoque.', invalidate: ['purchases', 'purchase'], onSuccess: onClose },
+    { success: initial ? 'Compra atualizada.' : 'Compra registrada. Quando a mercadoria chegar, marque como “Recebido” para dar entrada no estoque.', invalidate: ['purchases', 'purchase'], onSuccess: onClose },
   );
   const e = form.formState.errors;
   const matById = (id: string) => materials.data?.find((x) => x.id === id);
@@ -134,28 +163,49 @@ function PurchaseForm({ initial, onClose, onNewSupplier }: { initial?: PurchaseD
           </div>
         </FormSection>
 
-        <FormSection title="Itens" description="Para madeira, informe espessura e largura (cm), comprimento (m) e a quantidade de peças: o volume em m³ é calculado. Marque “m³ manual” para digitar o volume direto (ex.: tora).">
+        <FormSection
+          title="Itens"
+          description={
+            t.vertical.materialKinds.some((k) => k.usesDimensions) && mods.estoque_mp
+              ? `Para ${t.vertical.labels.mainMaterial.toLowerCase()}, informe espessura e largura (cm), comprimento (m) e a quantidade de peças: o volume em m³ é calculado. Marque “m³ manual” para digitar o volume direto.`
+              : 'Escolha o item, a quantidade e o preço unitário. Mercadorias para revenda entram no estoque de produtos ao receber a compra.'
+          }
+        >
           {e.items?.message && <p className="text-sm font-medium text-destructive">{e.items.message}</p>}
           <div className="space-y-3">
             {fields.map((f, idx) => {
-              const mat = matById(items?.[idx]?.materialId ?? '');
-              const isWood = !mat || t.vertical.materialKinds.find((k) => k.value === mat.kind)?.usesDimensions;
+              const ref = items?.[idx]?.ref ?? '';
+              const isProduct = ref.startsWith('p:');
+              const mat = ref.startsWith('m:') ? matById(ref.slice(2)) : undefined;
+              const isWood = !!mat && !!t.vertical.materialKinds.find((k) => k.value === mat.kind)?.usesDimensions;
+              const unit = isProduct ? 'un' : (mat?.unit ?? 'un');
               const ie = e.items?.[idx];
               const lineTotal = toNumber(items?.[idx]?.volume) * toNumber(items?.[idx]?.unitPrice);
               return (
                 <div key={f.id} className="rounded-lg border bg-muted/20 p-3">
                   <AutoVolume control={form.control} setValue={form.setValue} index={idx} enabled={!!isWood} />
                   <div className="grid gap-3 sm:grid-cols-12">
-                    <Field label="Material" error={ie?.materialId?.message} className="sm:col-span-4">
-                      <NativeSelect {...form.register(`items.${idx}.materialId`)}>
+                    <Field label="Item" error={ie?.ref?.message ?? ie?.materialId?.message} className="sm:col-span-4">
+                      <NativeSelect {...form.register(`items.${idx}.ref`)}>
                         <option value="">Selecione…</option>
-                        {t.vertical.materialKinds.map((k) => (
-                          <optgroup key={k.value} label={k.label}>
-                            {materials.data?.filter((x) => x.kind === k.value).map((x) => (
-                              <option key={x.id} value={x.id}>{x.name}</option>
+                        {mods.estoque_mp &&
+                          t.vertical.materialKinds.map((k) => {
+                            const list = materials.data?.filter((x) => x.kind === k.value) ?? [];
+                            return list.length ? (
+                              <optgroup key={k.value} label={k.label}>
+                                {list.map((x) => (
+                                  <option key={x.id} value={`m:${x.id}`}>{x.name}</option>
+                                ))}
+                              </optgroup>
+                            ) : null;
+                          })}
+                        {resale.length > 0 && (
+                          <optgroup label="Mercadorias para revenda">
+                            {resale.map((p) => (
+                              <option key={p.id} value={`p:${p.id}`}>{p.sku} · {p.name}</option>
                             ))}
                           </optgroup>
-                        ))}
+                        )}
                       </NativeSelect>
                     </Field>
                     {isWood ? (
@@ -181,10 +231,10 @@ function PurchaseForm({ initial, onClose, onNewSupplier }: { initial?: PurchaseD
                         </Field>
                       </>
                     ) : (
-                      <Field label={`Quantidade (${unitLabel(mat?.unit ?? 'un')})`} error={ie?.quantity?.message} className="sm:col-span-3">
+                      <Field label={`Quantidade (${unitLabel(unit)})`} error={ie?.quantity?.message} className="sm:col-span-3">
                         <Input
                           type="number"
-                          step="0.01"
+                          step={isProduct ? '1' : '0.01'}
                           min={0}
                           {...form.register(`items.${idx}.quantity`, { onChange: (ev) => form.setValue(`items.${idx}.volume`, ev.target.value) })}
                         />
@@ -195,7 +245,7 @@ function PurchaseForm({ initial, onClose, onNewSupplier }: { initial?: PurchaseD
                         <Input type="number" step="0.001" min={0} readOnly={!items?.[idx]?.manualVolume} className="read-only:bg-muted/60" {...form.register(`items.${idx}.volume`)} />
                       </Field>
                     )}
-                    <Field label={isWood ? 'Preço por m³' : `Preço por ${unitLabel(mat?.unit ?? 'un')}`} prefix="R$" error={ie?.unitPrice?.message} className="sm:col-span-3">
+                    <Field label={isWood ? 'Preço por m³' : `Preço por ${unitLabel(unit)}`} prefix="R$" error={ie?.unitPrice?.message} className="sm:col-span-3">
                       <Input type="number" step="0.01" min={0} {...form.register(`items.${idx}.unitPrice`)} />
                     </Field>
                     <div className="flex items-end justify-between gap-2 sm:col-span-6">

@@ -93,6 +93,34 @@ export function invalidateTenant(id: string) {
 }
 
 /** Resolve o tenant por slug explícito, domínio da requisição ou o padrão configurado. */
+/** Só por slug ou domínio próprio — sem cair no tenant padrão (usado no login SaaS). */
+export async function findTenantExact(opts: { slug?: string | null; host?: string | null }): Promise<Tenant | null> {
+  if (opts.slug) {
+    const t = await prisma.tenant.findUnique({ where: { slug: opts.slug } });
+    return t?.active ? t : null;
+  }
+  if (opts.host) {
+    const host = opts.host.split(':')[0]!.toLowerCase();
+    const t = await prisma.tenant.findUnique({ where: { domain: host } });
+    if (t?.active) return t;
+  }
+  return null;
+}
+
+/** Marca padrão da plataforma (tela de login/cadastro sem empresa identificada). */
+export const PLATFORM_BRANDING = {
+  slug: null,
+  systemName: DEFAULT_SYSTEM_NAME,
+  companyName: 'Firmus Tech',
+  tagline: 'Gestão empresarial que se adapta ao seu negócio',
+  logoUrl: null,
+  faviconUrl: null,
+  primaryColor: '#2563eb',
+  accentColor: '#0ea5e9',
+  themeMode: 'light',
+  showPoweredBy: false,
+};
+
 export async function resolveTenant(opts: { slug?: string | null; host?: string | null }): Promise<Tenant | null> {
   if (opts.slug) {
     const t = await prisma.tenant.findUnique({ where: { slug: opts.slug } });

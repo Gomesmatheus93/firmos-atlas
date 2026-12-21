@@ -40,7 +40,7 @@ interface PurchaseRow {
   total: number;
   status: PurchaseStatus;
   supplier: { id: string; name: string };
-  items: { volume: number; material: { name: string; unit: string } }[];
+  items: { volume: number; material: { name: string; unit: string } | null; product: { name: string } | null }[];
 }
 
 export function PurchasesTab() {
@@ -77,7 +77,7 @@ export function PurchasesTab() {
         <div className="min-w-0 max-w-[420px]">
           <p className="truncate font-medium">{row.original.supplier.name}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {[...new Set(row.original.items.map((i) => i.material.name))].join(', ')}
+            {[...new Set(row.original.items.map((i) => i.material?.name ?? i.product?.name ?? ''))].join(', ')}
             {row.original.invoiceNumber && ` · NF ${row.original.invoiceNumber}`}
           </p>
         </div>
@@ -89,7 +89,7 @@ export function PurchasesTab() {
       enableSorting: false,
       meta: { align: 'right' },
       cell: ({ row }) => {
-        const v = row.original.items.filter((i) => i.material.unit === 'm3').reduce((s, i) => s + i.volume, 0);
+        const v = row.original.items.filter((i) => i.material?.unit === 'm3').reduce((s, i) => s + i.volume, 0);
         return v > 0 ? formatQty(v, 'm3') : '—';
       },
     },
@@ -185,7 +185,7 @@ interface PurchaseFull {
   receivedAt: string | null;
   notes: string | null;
   supplier: { name: string; document: string | null; city: string | null };
-  items: { id: string; form: string | null; thicknessCm: number | null; widthCm: number | null; lengthM: number | null; quantity: number; volume: number; unitPrice: number; total: number; material: { name: string; unit: string; kind: string } }[];
+  items: { id: string; form: string | null; thicknessCm: number | null; widthCm: number | null; lengthM: number | null; quantity: number; volume: number; unitPrice: number; total: number; material: { name: string; unit: string; kind: string } | null; product: { sku: string; name: string } | null }[];
   titles: { id: string; installment: number; installmentsTotal: number; dueDate: string; amount: number; paidAmount: number; status: TitleStatus }[];
 }
 
@@ -231,10 +231,10 @@ function PurchaseDetailSheet({ id, onClose, onEdit }: { id: string | null; onClo
                   <TBody>
                     {p.items.map((i) => (
                       <TR key={i.id}>
-                        <TD className="font-medium">{i.material.name}</TD>
-                        <TD className="text-muted-foreground">{i.material.kind === 'MADEIRA' ? formatDims(t.vertical, i) : '—'}</TD>
-                        <TD className="text-right">{i.material.kind === 'MADEIRA' ? `${i.quantity} pç` : formatQty(i.quantity, i.material.unit)}</TD>
-                        <TD className="text-right">{formatQty(i.volume, i.material.unit)}</TD>
+                        <TD className="font-medium">{i.material?.name ?? `${i.product?.name} (revenda)`}</TD>
+                        <TD className="text-muted-foreground">{i.material && t.vertical.materialKinds.find((k) => k.value === i.material!.kind)?.usesDimensions ? formatDims(t.vertical, i) : '—'}</TD>
+                        <TD className="text-right">{i.material && t.vertical.materialKinds.find((k) => k.value === i.material!.kind)?.usesDimensions ? `${i.quantity} pç` : formatQty(i.quantity, i.material?.unit ?? 'un')}</TD>
+                        <TD className="text-right">{formatQty(i.volume, i.material?.unit ?? 'un')}</TD>
                         <TD className="text-right">{formatCurrency(i.unitPrice)}</TD>
                         <TD className="text-right font-medium">{formatCurrency(i.total)}</TD>
                       </TR>

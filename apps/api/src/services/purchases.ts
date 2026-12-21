@@ -6,6 +6,8 @@ import { audit } from '../lib/audit';
 import { nextNumber } from '../lib/sequence';
 import { addDays, toDateOnly } from '../lib/http';
 import { rawEntry, rawExit } from './raw-stock';
+import { fgExit, fgPurchaseEntry } from './finished-goods';
+import { allocatePendingOrders } from './order-allocation';
 import { assertRefs } from '../lib/refs';
 
 type Who = Pick<Ctx, 'tenantId' | 'userId' | 'userName'>;
@@ -15,11 +17,12 @@ function computeItems(tenantId: string, items: PurchaseInput['items']) {
     const volume = D(i.volume).toDecimalPlaces(3);
     return {
       tenantId,
-      materialId: i.materialId,
-      form: i.form || null,
-      thicknessCm: i.thicknessCm ?? null,
-      widthCm: i.widthCm ?? null,
-      lengthM: i.lengthM ?? null,
+      materialId: i.materialId || null,
+      productId: i.productId || null,
+      form: i.productId ? null : i.form || null,
+      thicknessCm: i.productId ? null : (i.thicknessCm ?? null),
+      widthCm: i.productId ? null : (i.widthCm ?? null),
+      lengthM: i.productId ? null : (i.lengthM ?? null),
       quantity: D(i.quantity),
       volume,
       unitPrice: D(i.unitPrice),
@@ -28,9 +31,20 @@ function computeItems(tenantId: string, items: PurchaseInput['items']) {
   });
 }
 
+async function checkPurchaseRefs(tx: Tx, b: PurchaseInput) {
+  await assertRefs(tx, [
+    { model: 'supplier', ids: b.supplierId, label: 'Fornecedor', where: { deletedAt: null } },
+    { model: 'material', ids: b.items.map((i) => i.materialId), label: 'Material', where: { deletedAt: null } },
+    { model: 'product', ids: b.items.map((i) => i.productId), label: 'Mercadoria', where: { deletedAt: null, isService: false } },
+  ]);
+  for (const i of b.items) {
+    if (i.productId && !Number.isInteger(Number(i.quantity))) throw businessRule('Mercadorias são compradas em unidades inteiras.');
+  }
+}
+
 export async function createPurchase(db: TenantDb, who: Who, b: PurchaseInput) {
   return db.$transaction(async (tx) => {
-    await assertRefs(tx, [{ model: 'supplier', ids: b.supplierId, label: 'Fornecedor', where: { deletedAt: null } }, { model: 'material', ids: b.items.map((i) => i.materialId), label: 'Material', where: { deletedAt: null } }]);
+    await checkPurchaseRefs(tx, b);
     const items = computeItems(who.tenantId, b.items);
     const itemsTotal = items.reduce((s, i) => s.plus(i.total), D(0));
     const number = await nextNumber(tx, who.tenantId, 'purchase');
@@ -63,7 +77,7 @@ export async function updatePurchase(db: TenantDb, who: Who, id: string, b: Purc
     const cur = await tx.purchase.findFirst({ where: { id, deletedAt: null } });
     if (!cur) throw notFound('Compra');
     if (cur.status !== 'PEDIDO') throw businessRule('Só é possível editar compras com status "Pedido".');
-    await assertRefs(tx, [{ model: 'supplier', ids: b.supplierId, label: 'Fornecedor', where: { deletedAt: null } }, { model: 'material', ids: b.items.map((i) => i.materialId), label: 'Material', where: { deletedAt: null } }]);
+    await checkPurchaseRefs(tx, b);
     const items = computeItems(who.tenantId, b.items);
     const itemsTotal = items.reduce((s, i) => s.plus(i.total), D(0));
     await tx.purchaseItem.deleteMany({ where: { purchaseId: id } });
@@ -114,21 +128,30 @@ export async function receivePurchase(db: TenantDb, who: Who, id: string, receiv
 
     const freightFactor = p.itemsTotal.gt(0) ? D(1).plus(p.freight.div(p.itemsTotal)) : D(1);
     for (const it of p.items) {
+      const unitCost = it.unitPrice.times(freightFactor);
+      if (it.productId) {
+        // mercadoria para revenda: entra direto no estoque de produtos (custo médio com frete rateado)
+        await fgPurchaseEntry(tx, who, it.productId, it.quantity.toNumber(), unitCost.toNumber(), `Compra nº ${p.number}${p.invoiceNumber ? ` · NF ${p.invoiceNumber}` : ''}`, p.id);
+        continue;
+      }
       await rawEntry(tx, who, {
-        materialId: it.materialId,
+        materialId: it.materialId!,
         form: it.form,
         thicknessCm: it.thicknessCm,
         widthCm: it.widthCm,
         lengthM: it.lengthM,
         quantity: it.volume,
         pieces: it.form ? it.quantity : 0,
-        unitCost: it.unitPrice.times(freightFactor),
+        unitCost,
         type: 'ENTRADA_COMPRA',
         reason: `Compra nº ${p.number}${p.invoiceNumber ? ` · NF ${p.invoiceNumber}` : ''}`,
         refType: 'PURCHASE',
         refId: p.id,
       });
     }
+
+    // mercadoria que chegou atende os pedidos que estavam aguardando estoque
+    for (const productId of new Set(p.items.map((i) => i.productId).filter((x): x is string => !!x))) await allocatePendingOrders(tx, who, productId);
 
     const category = await tx.financialCategory.findFirst({ where: { key: 'compras' } });
     const parts = splitInstallments(p.total, p.installments);
@@ -173,6 +196,9 @@ export async function cancelPurchase(db: TenantDb, who: Who, id: string) {
       for (const m of movs) {
         await rawExit(tx, who, { stockId: m.stockId, quantity: m.quantity, type: 'ESTORNO', reason: `Cancelamento da compra nº ${p.number}`, refType: 'PURCHASE', refId: p.id, allowNegative: true });
       }
+      // mercadorias: só estorna o que ainda está livre (não reservado/vendido)
+      const fgMovs = await tx.finishedGoodMovement.findMany({ where: { refType: 'PURCHASE', refId: p.id, type: 'ENTRADA_COMPRA' } });
+      for (const m of fgMovs) await fgExit(tx, who, m.productId, m.quantity, 'ESTORNO', `Cancelamento da compra nº ${p.number}`);
       await tx.financialTitle.updateMany({ where: { purchaseId: p.id }, data: { status: 'CANCELADO' } });
     }
     const r = await tx.purchase.update({ where: { id }, data: { status: 'CANCELADO' } });

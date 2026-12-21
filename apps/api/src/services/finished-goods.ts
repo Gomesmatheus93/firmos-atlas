@@ -1,4 +1,4 @@
-import type { Db } from '../db';
+import { D, type Db } from '../db';
 import type { Ctx } from '../context';
 import { businessRule } from '../errors';
 import { assertRefs } from '../lib/refs';
@@ -41,6 +41,18 @@ async function move(
     },
   });
   return updated;
+}
+
+/**
+ * Entrada de mercadoria comprada para revenda: atualiza o custo médio ponderado
+ * (só sobre o saldo positivo) antes de somar as unidades.
+ */
+export async function fgPurchaseEntry(tx: Db, who: Who, productId: string, qty: number, unitCost: number, reason: string, refId: string) {
+  const s = await ensureFgStock(tx, who, productId);
+  const cur = Math.max(0, s.quantity);
+  const avg = cur + qty > 0 ? D(s.avgCost).times(cur).plus(D(unitCost).times(qty)).div(cur + qty) : D(unitCost);
+  await tx.finishedGoodStock.update({ where: { id: s.id }, data: { avgCost: avg.toDecimalPlaces(4) } });
+  return move(tx, who, productId, { qtyDelta: qty, reservedDelta: 0, type: 'ENTRADA_COMPRA', reason, refType: 'PURCHASE', refId });
 }
 
 /** Entrada (produção, devolução, ajuste +). */

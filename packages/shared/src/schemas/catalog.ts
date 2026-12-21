@@ -21,6 +21,7 @@ export const productSchema = z.object({
   salePrice: money,
   laborCost: money.default(0),
   isCustom: z.boolean().default(false),
+  isService: z.boolean().default(false),
   description: optText(1000),
   active: z.boolean().default(true),
   minStock: z.coerce.number().int().min(0).default(0),

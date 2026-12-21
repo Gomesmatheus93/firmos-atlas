@@ -32,7 +32,7 @@ async function buildItems(tx: Db, who: Who, b: SalesOrderInput) {
   const costs = await materialCostMap(tx);
   const out = [];
   for (const i of b.items) {
-    const p = await tx.product.findFirst({ where: { id: i.productId, deletedAt: null }, include: { bom: true } });
+    const p = await tx.product.findFirst({ where: { id: i.productId, deletedAt: null }, include: { bom: true, stock: true } });
     if (!p) throw notFound('Produto');
     if (p.isCustom && (!i.customHeightCm || !i.customWidthCm)) throw businessRule(`Informe altura e largura do item sob medida “${p.name}”.`);
     const scale = customScale(p, i.customHeightCm, i.customWidthCm).toNumber();
@@ -119,7 +119,7 @@ export function addressText(a: { street: string; number: string | null; compleme
  * 3) cria os registros de entrega e/ou instalação (a agendar ou agendados);
  * 4) status: PRONTO (tudo reservado) ou EM_PRODUCAO.
  */
-export async function approveOrder(db: TenantDb, who: Who & { vertical?: string }, id: string, opts: { deliveryDate?: string | null; installationDate?: string | null } = {}) {
+export async function approveOrder(db: TenantDb, who: Who & { vertical?: string; production?: boolean }, id: string, opts: { deliveryDate?: string | null; installationDate?: string | null } = {}) {
   return db.$transaction(async (tx) => {
     const o = await tx.salesOrder.findFirst({ where: { id, deletedAt: null }, include: { items: { include: { product: true } }, customer: true, deliveryAddress: true } });
     if (!o) throw notFound('Pedido');
@@ -129,14 +129,18 @@ export async function approveOrder(db: TenantDb, who: Who & { vertical?: string 
 
     const due = opts.deliveryDate ? toDateOnly(opts.deliveryDate)! : addDays(todayDateOnly(), 15);
     let opsCreated = 0;
+    const canProduce = who.production !== false;
     for (const it of o.items) {
+      if (it.product.isService) continue; // serviço não tem estoque nem produção
       let reserved = 0;
       if (!it.product.isCustom) {
         reserved = await fgReserve(tx, who, it.productId, it.quantity, `Pedido nº ${o.number}`, 'ORDER', o.id);
         if (reserved) await tx.salesOrderItem.update({ where: { id: it.id }, data: { reservedQty: reserved } });
       }
       const missing = it.quantity - reserved;
-      if (missing > 0) {
+      // sem módulo de produção (ex.: comércio) o item aguarda a chegada da mercadoria,
+      // que é reservada automaticamente no recebimento da compra
+      if (missing > 0 && canProduce) {
         await createProductionOrder(
           tx,
           who,
@@ -213,11 +217,15 @@ export async function approveOrder(db: TenantDb, who: Who & { vertical?: string 
 
 /** Entrega (ou retirada) do pedido: baixa as reservas do estoque de acabados e atualiza o pedido. */
 export async function markOrderDelivered(tx: Db, who: Who, orderId: string, ref: { refType: string; refId: string }) {
-  const o = await tx.salesOrder.findFirst({ where: { id: orderId }, include: { items: true, installations: true } });
+  const o = await tx.salesOrder.findFirst({ where: { id: orderId }, include: { items: { include: { product: { select: { isService: true } } } }, installations: true } });
   if (!o) throw notFound('Pedido');
   if (o.status === 'ENTREGUE' || o.status === 'CONCLUIDO') return o.status;
   if (o.status !== 'PRONTO') throw businessRule(`O pedido nº ${o.number} ainda não está pronto: há itens em produção ou sem reserva no estoque.`);
   for (const it of o.items) {
+    if (it.product.isService) {
+      await tx.salesOrderItem.update({ where: { id: it.id }, data: { deliveredQty: it.quantity } });
+      continue;
+    }
     if (it.reservedQty > 0) {
       await fgShipReserved(tx, who, it.productId, it.reservedQty, `Pedido nº ${o.number}`, ref.refType, ref.refId);
       await tx.salesOrderItem.update({ where: { id: it.id }, data: { deliveredQty: { increment: it.reservedQty }, reservedQty: 0 } });

@@ -18,7 +18,7 @@
   "prisma": { "seed": "tsx prisma/seed.ts" },
   "dependencies": {
     "@atlas/shared": "workspace:*",
-    "@atlas/vertical-serraria": "workspace:*",
+    "@atlas/verticals": "workspace:*",
     "@fastify/cookie": "^11.0.1",
     "@fastify/cors": "^10.0.1",
     "@fastify/helmet": "^13.0.1",

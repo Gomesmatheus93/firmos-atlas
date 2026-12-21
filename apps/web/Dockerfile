@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
-COPY packages/verticals/serraria/package.json packages/verticals/serraria/
+COPY packages/verticals/package.json packages/verticals/
 RUN pnpm install --frozen-lockfile --filter "@atlas/web..."
 COPY packages packages
 COPY apps/web apps/web

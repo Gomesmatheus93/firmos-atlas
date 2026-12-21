@@ -56,6 +56,7 @@ export async function requirementsFor(tx: Db, productId: string, qty: number, h?
 export async function createProductionOrder(tx: Db, who: Who, b: ProductionOrderInput & { salesOrderItemId?: string | null }, vertical = 'serraria') {
   const product = await tx.product.findFirst({ where: { id: b.productId, deletedAt: null } });
   if (!product) throw notFound('Produto');
+  if (product.isService) throw businessRule(`“${product.name}” é um serviço e não tem ordem de produção.`);
   await assertRefs(tx, [
     { model: 'employee', ids: b.responsibleId, label: 'Responsável' },
     { model: 'salesOrder', ids: b.salesOrderId, label: 'Pedido', where: { deletedAt: null } },

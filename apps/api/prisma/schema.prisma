@@ -109,7 +109,7 @@ model SequenceCounter {
 // ───────────────────────────── Cadastros ─────────────────────────────
 
 model Supplier {
-  id          String     @id @default(cuid())
+  id          String           @id @default(cuid())
   tenantId    String
   name        String
   document    String?
@@ -119,8 +119,8 @@ model Supplier {
   city        String?
   state       String?
   notes       String?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
   deletedAt   DateTime?
   purchases   Purchase[]
   titles      FinancialTitle[]
@@ -130,41 +130,41 @@ model Supplier {
 
 /// Matéria-prima base. No setor serraria: espécie de madeira (m³) ou insumo (un, L, kg).
 model Material {
-  id             String             @id @default(cuid())
+  id             String                @id @default(cuid())
   tenantId       String
   name           String
-  kind           String             @default("MADEIRA")
-  unit           String             @default("m3")
+  kind           String                @default("MADEIRA")
+  unit           String                @default("m3")
   scientificName String?
-  density        Decimal?           @db.Decimal(10, 2)
+  density        Decimal?              @db.Decimal(10, 2)
   notes          String?
-  active         Boolean            @default(true)
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  active         Boolean               @default(true)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
   deletedAt      DateTime?
   stocks         RawMaterialStock[]
   purchaseItems  PurchaseItem[]
   bomItems       BomItem[]
   movements      RawMaterialMovement[]
   losses         ProductionLoss[]
-  products       Product[]          @relation("MainMaterial")
+  products       Product[]             @relation("MainMaterial")
 
   @@index([tenantId, name])
 }
 
 model Employee {
-  id            String         @id @default(cuid())
+  id            String            @id @default(cuid())
   tenantId      String
   name          String
   role          String
   phone         String?
-  active        Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  active        Boolean           @default(true)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
   deletedAt     DateTime?
   productionOps ProductionOrder[]
   deliveries    Delivery[]
-  installations Installation[] @relation("InstallationTeam")
+  installations Installation[]    @relation("InstallationTeam")
 
   @@index([tenantId])
 }
@@ -178,26 +178,26 @@ enum PurchaseStatus {
 }
 
 model Purchase {
-  id            String         @id @default(cuid())
+  id            String           @id @default(cuid())
   tenantId      String
   number        Int
   supplierId    String
-  supplier      Supplier       @relation(fields: [supplierId], references: [id])
-  date          DateTime       @db.Date
+  supplier      Supplier         @relation(fields: [supplierId], references: [id])
+  date          DateTime         @db.Date
   invoiceNumber String?
-  freight       Decimal        @default(0) @db.Decimal(14, 2)
-  itemsTotal    Decimal        @default(0) @db.Decimal(14, 2)
-  total         Decimal        @default(0) @db.Decimal(14, 2)
+  freight       Decimal          @default(0) @db.Decimal(14, 2)
+  itemsTotal    Decimal          @default(0) @db.Decimal(14, 2)
+  total         Decimal          @default(0) @db.Decimal(14, 2)
   paymentMethod String?
-  installments  Int            @default(1)
-  firstDueDate  DateTime       @db.Date
-  intervalDays  Int            @default(30)
-  status        PurchaseStatus @default(PEDIDO)
+  installments  Int              @default(1)
+  firstDueDate  DateTime         @db.Date
+  intervalDays  Int              @default(30)
+  status        PurchaseStatus   @default(PEDIDO)
   receivedAt    DateTime?
   notes         String?
   createdById   String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
   deletedAt     DateTime?
   items         PurchaseItem[]
   titles        FinancialTitle[]
@@ -207,22 +207,27 @@ model Purchase {
 }
 
 model PurchaseItem {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   tenantId    String
   purchaseId  String
-  purchase    Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
-  materialId  String
-  material    Material @relation(fields: [materialId], references: [id])
+  purchase    Purchase  @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  /// item de matéria-prima (vai para o estoque de MP)…
+  materialId  String?
+  material    Material? @relation(fields: [materialId], references: [id])
+  /// …ou mercadoria para revenda (vai direto para o estoque de produtos)
+  productId   String?
+  product     Product?  @relation(fields: [productId], references: [id])
   form        String?
-  thicknessCm Decimal? @db.Decimal(8, 2)
-  widthCm     Decimal? @db.Decimal(8, 2)
-  lengthM     Decimal? @db.Decimal(8, 2)
-  quantity    Decimal  @db.Decimal(12, 3) // peças (madeira) ou quantidade (insumo)
-  volume      Decimal  @db.Decimal(12, 3) // m³ (madeira) ou quantidade na unidade do material
-  unitPrice   Decimal  @db.Decimal(14, 2) // por m³ ou por unidade
-  total       Decimal  @db.Decimal(14, 2)
+  thicknessCm Decimal?  @db.Decimal(8, 2)
+  widthCm     Decimal?  @db.Decimal(8, 2)
+  lengthM     Decimal?  @db.Decimal(8, 2)
+  quantity    Decimal   @db.Decimal(12, 3) // peças (madeira) ou quantidade (insumo)
+  volume      Decimal   @db.Decimal(12, 3) // m³ (madeira) ou quantidade na unidade do material
+  unitPrice   Decimal   @db.Decimal(14, 2) // por m³ ou por unidade
+  total       Decimal   @db.Decimal(14, 2)
 
   @@index([tenantId, materialId])
+  @@index([tenantId, productId])
 }
 
 // ───────────────────────── Estoque de matéria-prima ─────────────────────────
@@ -277,32 +282,35 @@ model RawMaterialMovement {
 // ───────────────────────────── Catálogo ─────────────────────────────
 
 model Product {
-  id             String             @id @default(cuid())
+  id             String                 @id @default(cuid())
   tenantId       String
   sku            String
   name           String
   category       String
   model          String?
-  heightCm       Decimal?           @db.Decimal(8, 2)
-  widthCm        Decimal?           @db.Decimal(8, 2)
-  thicknessCm    Decimal?           @db.Decimal(8, 2)
+  heightCm       Decimal?               @db.Decimal(8, 2)
+  widthCm        Decimal?               @db.Decimal(8, 2)
+  thicknessCm    Decimal?               @db.Decimal(8, 2)
   mainMaterialId String?
-  mainMaterial   Material?          @relation("MainMaterial", fields: [mainMaterialId], references: [id])
+  mainMaterial   Material?              @relation("MainMaterial", fields: [mainMaterialId], references: [id])
   finish         String?
   photoUrl       String?
-  salePrice      Decimal            @db.Decimal(14, 2)
-  laborCost      Decimal            @default(0) @db.Decimal(14, 2)
-  isCustom       Boolean            @default(false)
+  salePrice      Decimal                @db.Decimal(14, 2)
+  laborCost      Decimal                @default(0) @db.Decimal(14, 2)
+  isCustom       Boolean                @default(false)
+  /// serviço (mão de obra, visita, manutenção): não tem estoque nem ordem de produção
+  isService      Boolean                @default(false)
   description    String?
-  active         Boolean            @default(true)
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
+  active         Boolean                @default(true)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
   deletedAt      DateTime?
   bom            BomItem[]
   stock          FinishedGoodStock?
   orderItems     SalesOrderItem[]
   productionOps  ProductionOrder[]
   fgMovements    FinishedGoodMovement[]
+  purchaseItems  PurchaseItem[]
 
   @@unique([tenantId, sku])
   @@index([tenantId, category])
@@ -414,6 +422,8 @@ model FinishedGoodStock {
   quantity    Int      @default(0) // saldo físico
   reserved    Int      @default(0) // reservado para pedidos
   minQuantity Int      @default(0)
+  /// custo médio ponderado das unidades compradas para revenda (produtos fabricados usam a ficha técnica)
+  avgCost     Decimal  @default(0) @db.Decimal(14, 4)
   location    String?
   updatedAt   DateTime @updatedAt
 

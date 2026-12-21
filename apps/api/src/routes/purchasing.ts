@@ -80,7 +80,7 @@ export async function purchasingRoutes(app: FastifyInstance) {
         where,
         orderBy: orderBy(q, ['number', 'date', 'total', 'status'], { date: 'desc' }),
         ...pageArgs(q),
-        include: { supplier: { select: { id: true, name: true } }, items: { select: { volume: true, material: { select: { name: true, unit: true } } } } },
+        include: { supplier: { select: { id: true, name: true } }, items: { select: { volume: true, material: { select: { name: true, unit: true } }, product: { select: { name: true } } } } },
       }),
       req.ctx.db.purchase.count({ where }),
       req.ctx.db.purchase.aggregate({ where, _sum: { total: true } }),
@@ -94,7 +94,7 @@ export async function purchasingRoutes(app: FastifyInstance) {
       where: { id, deletedAt: null },
       include: {
         supplier: true,
-        items: { include: { material: { select: { id: true, name: true, unit: true, kind: true } } } },
+        items: { include: { material: { select: { id: true, name: true, unit: true, kind: true } }, product: { select: { id: true, sku: true, name: true } } } },
         titles: { orderBy: { installment: 'asc' } },
       },
     });
