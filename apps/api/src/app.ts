@@ -13,6 +13,7 @@ import { authRoutes } from './routes/auth';
 import { settingsRoutes } from './routes/settings';
 import { uploadRoutes } from './routes/uploads';
 import { registerModuleRoutes } from './routes';
+import { prisma } from './db';
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
@@ -30,6 +31,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   mkdirSync(env.UPLOAD_DIR, { recursive: true });
   await app.register(fstatic, { root: env.UPLOAD_DIR, prefix: '/uploads/', decorateReply: false });
 
+  app.addHook('onClose', async () => prisma.$disconnect());
   app.setErrorHandler(errorHandler);
   app.setNotFoundHandler((_req, reply) =>
     reply.status(404).send({ error: { code: 'ROTA_NAO_ENCONTRADA', message: 'Rota não encontrada.' } }),
