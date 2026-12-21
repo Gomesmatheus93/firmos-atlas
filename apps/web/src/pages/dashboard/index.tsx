@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Area, AreaChart, Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts';
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts';
 import { Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, CalendarDays, CircleAlert, Factory, Info, Landmark, Minus, Plus, Receipt, ShoppingBag, ShoppingBasket, TrendingUp, type LucideIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -53,24 +53,6 @@ function Delta({ cur, prev, label, onBrand = false }: { cur: number; prev?: numb
   );
 }
 
-function Sparkline({ data, color, id }: { data: number[]; color: string; id: string }) {
-  return (
-    <div className="h-10 w-24 shrink-0" aria-hidden>
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data.map((v, i) => ({ i, v }))} margin={{ top: 4, right: 2, bottom: 2, left: 2 }}>
-          <defs>
-            <linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity={0.35} />
-              <stop offset="100%" stopColor={color} stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <Area dataKey="v" stroke={color} strokeWidth={2} fill={`url(#spark-${id})`} dot={false} isAnimationActive={false} type="monotone" />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
 /** Ícone e cor de cada indicador (pela chave que a API envia). */
 const KPI_STYLE: Record<string, { icon: LucideIcon; tile: string }> = {
   revenue: { icon: TrendingUp, tile: 'bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' },
@@ -82,7 +64,7 @@ const KPI_STYLE: Record<string, { icon: LucideIcon; tile: string }> = {
 };
 const kpiStyle = (key: string) => KPI_STYLE[key] ?? { icon: Activity, tile: 'bg-muted text-muted-foreground' };
 
-function KpiCard({ k, color, featured = false }: { k: Kpi; color: string; featured?: boolean }) {
+function KpiCard({ k, featured = false }: { k: Kpi; featured?: boolean }) {
   const st = kpiStyle(k.key);
   const info = (
     <Tooltip content={<span className="block max-w-[240px]">{k.hint}</span>}>
@@ -102,10 +84,11 @@ function KpiCard({ k, color, featured = false }: { k: Kpi; color: string; featur
         {info}
       </div>
       <p className="relative truncate font-display text-3xl font-extrabold tabular-nums tracking-tight" title={fmt(k.value, k.format)}>{fmt(k.value, k.format)}</p>
-      <div className="relative mt-auto flex min-h-10 items-end justify-between gap-2">
-        {k.previous !== undefined ? <Delta cur={k.value} prev={k.previous} label="vs. mês ant." onBrand /> : <span />}
-        {k.spark && <Sparkline data={k.spark} color="#ffffff" id={`${k.key}-f`} />}
-      </div>
+      {k.previous !== undefined && (
+        <div className="relative mt-auto">
+          <Delta cur={k.value} prev={k.previous} label="vs. mês ant." onBrand />
+        </div>
+      )}
     </div>
   ) : (
     <Card className={cn('flex h-full flex-col gap-3 p-5 transition-all', k.href && 'hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-card')}>
@@ -115,10 +98,9 @@ function KpiCard({ k, color, featured = false }: { k: Kpi; color: string; featur
         {info}
       </div>
       <p className={cn('truncate font-display text-[1.75rem] font-bold leading-tight tabular-nums tracking-tight', k.tone === 'danger' && 'text-destructive')} title={fmt(k.value, k.format)}>{fmt(k.value, k.format)}</p>
-      {k.previous !== undefined || k.spark ? (
-        <div className="mt-auto flex min-h-10 items-end justify-between gap-2">
-          {k.previous !== undefined ? <Delta cur={k.value} prev={k.previous} label="vs. mês ant." /> : <span />}
-          {k.spark && <Sparkline data={k.spark} color={color} id={k.key} />}
+      {k.previous !== undefined ? (
+        <div className="mt-auto">
+          <Delta cur={k.value} prev={k.previous} label="vs. mês ant." />
         </div>
       ) : (
         k.href && (
@@ -252,7 +234,6 @@ export default function DashboardPage() {
   const [year, setYear] = useState<number | undefined>();
   const q = useQuery({ queryKey: ['dashboard', year ?? 'atual'], queryFn: () => get<Dashboard>('/dashboard', year ? { year } : {}), placeholderData: (prev) => prev });
   const alerts = useAlerts();
-  const c = useChartColors();
   const d = q.data;
 
   return (
@@ -287,7 +268,7 @@ export default function DashboardPage() {
         ) : (
           d.kpis.length > 0 && (
             <div className={cn('grid grid-cols-1 gap-5 sm:grid-cols-2 [&>*]:min-w-0', d.kpis.length >= 5 ? 'lg:grid-cols-6 2xl:grid-cols-5 lg:[&>*:nth-child(-n+3)]:col-span-2 lg:[&>*:nth-child(n+4)]:col-span-3 2xl:[&>*]:!col-span-1' : d.kpis.length === 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3')}>
-              {d.kpis.map((k, i) => <KpiCard key={k.key} k={k} color={c.brand} featured={i === 0 && k.key === 'revenue'} />)}
+              {d.kpis.map((k, i) => <KpiCard key={k.key} k={k} featured={i === 0 && k.key === 'revenue'} />)}
             </div>
           )
         )}
