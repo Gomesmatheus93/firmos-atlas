@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { getVertical } from '../verticals';
 import { guard } from '../context';
 import { badRequest } from '../errors';
 import { addDays, toDateOnly, todayDateOnly } from '../lib/http';
@@ -18,7 +19,8 @@ export interface Report {
   chart?: { type: 'bar' | 'line'; x: string; series: { key: string; label: string }[] };
   notes?: string;
 }
-interface Params { from: Date; to: Date }
+/** Período + vocabulário do nicho (o "material principal" é o 1º tipo de material do nicho: madeira, chapa, vidro…). */
+interface Params { from: Date; to: Date; mainKind: string; kindLabel: (k: string) => string }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const pct = (a: number, b: number) => (b ? r2((a / b) * 100) : 0);
@@ -151,14 +153,14 @@ const REPORTS: Record<string, (db: Db, p: Params, tenantId: string) => Promise<R
   },
 
   async 'compras-fornecedor'(db, p) {
-    const items = await db.purchaseItem.findMany({ where: { purchase: { status: 'RECEBIDO', deletedAt: null, date: { gte: p.from, lte: p.to } } }, include: { purchase: { select: { id: true, supplier: { select: { id: true, name: true } } } }, material: { select: { kind: true } } } });
+    const items = await db.purchaseItem.findMany({ where: { purchase: { status: 'RECEBIDO', deletedAt: null, date: { gte: p.from, lte: p.to } } }, include: { purchase: { select: { id: true, supplier: { select: { id: true, name: true } } } }, material: { select: { kind: true, unit: true } } } });
     const map = new Map<string, { supplier: string; purchases: Set<string>; volume: number; woodTotal: number; total: number }>();
     for (const i of items) {
       const s = i.purchase.supplier;
       const r = map.get(s.id) ?? { supplier: s.name, purchases: new Set(), volume: 0, woodTotal: 0, total: 0 };
       r.purchases.add(i.purchase.id);
       r.total += i.total.toNumber();
-      if (i.material?.kind === 'MADEIRA') {
+      if (i.material?.kind === p.mainKind && i.material.unit === 'm3') {
         r.volume += i.volume.toNumber();
         r.woodTotal += i.total.toNumber();
       }
@@ -183,7 +185,7 @@ const REPORTS: Record<string, (db: Db, p: Params, tenantId: string) => Promise<R
       const r =
         map.get(key) ??
         (i.material
-          ? { material: i.material.name, kind: i.material.kind === 'MADEIRA' ? 'Madeira' : 'Insumo', unit: i.material.unit === 'm3' ? 'm³' : i.material.unit, volume: 0, total: 0 }
+          ? { material: i.material.name, kind: p.kindLabel(i.material.kind), unit: i.material.unit === 'm3' ? 'm³' : i.material.unit, volume: 0, total: 0 }
           : { material: i.product?.name ?? '—', kind: 'Mercadoria (revenda)', unit: 'un', volume: 0, total: 0 });
       r.volume += i.volume.toNumber();
       r.total += i.total.toNumber();
@@ -201,7 +203,7 @@ const REPORTS: Record<string, (db: Db, p: Params, tenantId: string) => Promise<R
   },
 
   async 'custo-madeira'(db, p) {
-    const items = await db.purchaseItem.findMany({ where: { material: { kind: 'MADEIRA' }, purchase: { status: 'RECEBIDO', deletedAt: null, date: { gte: p.from, lte: p.to } } }, include: { material: { select: { name: true } }, purchase: { select: { date: true } } } });
+    const items = await db.purchaseItem.findMany({ where: { material: { kind: p.mainKind }, purchase: { status: 'RECEBIDO', deletedAt: null, date: { gte: p.from, lte: p.to } } }, include: { material: { select: { name: true } }, purchase: { select: { date: true } } } });
     const byMat = new Map<string, number>();
     for (const i of items) byMat.set(i.material!.name, (byMat.get(i.material!.name) ?? 0) + i.volume.toNumber());
     const top = [...byMat.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n);
@@ -282,8 +284,8 @@ const REPORTS: Record<string, (db: Db, p: Params, tenantId: string) => Promise<R
   async producao(db, p) {
     const [ops, losses, consumed] = await Promise.all([
       db.productionOrder.findMany({ where: { status: 'CONCLUIDA', finishedAt: { gte: p.from, lte: addDays(p.to, 1) } }, select: { quantity: true, finishedAt: true, startedAt: true, createdAt: true, materialCost: true } }),
-      db.productionLoss.findMany({ where: { createdAt: { gte: p.from, lte: addDays(p.to, 1) }, material: { kind: 'MADEIRA' } }, select: { quantity: true, createdAt: true } }),
-      db.rawMaterialMovement.findMany({ where: { type: 'SAIDA_PRODUCAO', createdAt: { gte: p.from, lte: addDays(p.to, 1) }, material: { kind: 'MADEIRA' } }, select: { quantity: true, createdAt: true } }),
+      db.productionLoss.findMany({ where: { createdAt: { gte: p.from, lte: addDays(p.to, 1) }, material: { kind: p.mainKind } }, select: { quantity: true, createdAt: true } }),
+      db.rawMaterialMovement.findMany({ where: { type: 'SAIDA_PRODUCAO', createdAt: { gte: p.from, lte: addDays(p.to, 1) }, material: { kind: p.mainKind } }, select: { quantity: true, createdAt: true } }),
     ]);
     const rows = monthsBetween(p.from, p.to).map((m) => {
       const os = ops.filter((o) => o.finishedAt && monthKey(o.finishedAt) === m);
@@ -393,6 +395,8 @@ export async function reportsRoutes(app: FastifyInstance) {
     // padrão: 12 meses fechando no mês da data final
     const from = toDateOnly(q.from ?? null) ?? new Date(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() - 11, 1, 12));
     if (from > to) throw badRequest('A data inicial deve ser anterior à final.');
-    return fn(req.ctx.db, { from, to }, req.ctx.tenantId);
+    const v = getVertical(req.ctx.tenant.vertical);
+    const kindLabel = (k: string) => v.materialKinds.find((x) => x.value === k)?.label ?? k;
+    return fn(req.ctx.db, { from, to, mainKind: v.materialKinds[0]?.value ?? '', kindLabel }, req.ctx.tenantId);
   });
 }

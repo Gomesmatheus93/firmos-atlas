@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Input, NativeSelect } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/misc';
 import { EmptyState } from '@/components/data/empty-state';
-import { REPORTS, defaultRange, reportMeta } from './catalog';
+import { availableReports, defaultRange, reportMeta } from './catalog';
 import { ReportChart, ReportTable, csvRows, type ReportData } from './report-view';
 
 const ymd = (d: Date) => format(d, 'yyyy-MM-dd');
@@ -25,8 +25,10 @@ const PRESETS = [
 
 export default function ReportsPage() {
   const t = useTenant();
+  const REPORTS = availableReports(t.modules, t.vertical);
   const [params, setParams] = useSearchParams();
-  const key = params.get('r') ?? REPORTS[0]!.key;
+  const asked = params.get('r');
+  const key = asked && REPORTS.some((r) => r.key === asked) ? asked : REPORTS[0]!.key;
   const meta = reportMeta(key);
   const from = params.get('de') ?? defaultRange()[0];
   const to = params.get('ate') ?? defaultRange()[1];

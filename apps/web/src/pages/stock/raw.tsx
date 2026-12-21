@@ -18,6 +18,7 @@ import {
 } from '@atlas/shared';
 import { get, post, put } from '@/lib/api';
 import { useAuth, useTenant } from '@/lib/auth';
+import { useMaterialKinds } from '@/hooks/use-material-kinds';
 import { formatDims } from '@/lib/format-extra';
 import { useList, useListState } from '@/hooks/use-list';
 import { useApiMutation } from '@/hooks/use-api-mutation';
@@ -57,6 +58,7 @@ interface RawSummary {
   totalVolume: number;
   lowCount: number;
   lines: number;
+  materials?: number;
 }
 
 const STOCK_STATUS = {
@@ -67,6 +69,7 @@ const STOCK_STATUS = {
 
 export default function RawStockPage() {
   const t = useTenant();
+  const { dimsKind, kindLabel, anyDims } = useMaterialKinds();
   const { can } = useAuth();
   const canWrite = can('estoque_mp', 'write');
   const [params, setParams] = useSearchParams();
@@ -86,12 +89,12 @@ export default function RawStockPage() {
       cell: ({ row }) => (
         <div>
           <p className="font-medium">{row.original.material.name}</p>
-          <p className="text-xs text-muted-foreground">{row.original.material.kind === 'MADEIRA' ? formatDims(t.vertical, row.original) : 'Insumo'}{row.original.location && ` · ${row.original.location}`}</p>
+          <p className="text-xs text-muted-foreground">{dimsKind(row.original.material.kind) ? formatDims(t.vertical, row.original) : kindLabel(row.original.material.kind)}{row.original.location && ` · ${row.original.location}`}</p>
         </div>
       ),
     },
     { accessorKey: 'quantity', header: 'Saldo', meta: { align: 'right' }, cell: ({ row }) => <span className={row.original.quantity < 0 ? 'font-semibold text-destructive' : 'font-semibold'}>{formatQty(row.original.quantity, row.original.material.unit)}</span> },
-    { accessorKey: 'pieces', header: 'Peças', enableSorting: false, meta: { align: 'right' }, cell: ({ row }) => (row.original.material.kind === 'MADEIRA' && row.original.pieces > 0 ? Math.round(row.original.pieces) : '—') },
+    { accessorKey: 'pieces', header: 'Peças', enableSorting: false, meta: { align: 'right' }, cell: ({ row }) => (dimsKind(row.original.material.kind) && row.original.pieces > 0 ? Math.round(row.original.pieces) : '—') },
     { accessorKey: 'minQuantity', header: 'Mínimo', enableSorting: false, meta: { align: 'right' }, cell: ({ row }) => (row.original.minQuantity > 0 ? formatQty(row.original.minQuantity, row.original.material.unit) : <span className="text-muted-foreground">—</span>) },
     { accessorKey: 'avgCost', header: 'Custo médio', enableSorting: false, meta: { align: 'right' }, cell: ({ row }) => formatCurrency(row.original.avgCost) },
     { accessorKey: 'value', header: 'Valor em estoque', meta: { align: 'right' }, cell: ({ row }) => formatCurrency(row.original.value) },
@@ -131,8 +134,12 @@ export default function RawStockPage() {
       />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon={Coins} label="Valor em estoque" value={formatCurrency(summary?.totalValue)} loading={!summary} hint="Saldo × custo médio" />
-        <Stat icon={Trees} label="Volume de madeira" value={formatQty(summary?.totalVolume ?? 0, 'm3')} loading={!summary} />
-        <Stat icon={Layers} label="Linhas de estoque" value={summary?.lines ?? 0} loading={!summary} hint="Espécie × tipo × dimensão" />
+        {anyDims ? (
+          <Stat icon={Trees} label={`Volume de ${t.vertical.labels.mainMaterial.toLowerCase().replace(/ principal$/, '')}`} value={formatQty(summary?.totalVolume ?? 0, 'm3')} loading={!summary} />
+        ) : (
+          <Stat icon={Boxes} label={t.vertical.labels.materials} value={summary?.materials ?? summary?.lines ?? 0} loading={!summary} hint="Com saldo em estoque" />
+        )}
+        <Stat icon={Layers} label="Linhas de estoque" value={summary?.lines ?? 0} loading={!summary} hint={anyDims ? 'Material × tipo × dimensão' : 'Material × lote'} />
         <Stat
           icon={AlertTriangle}
           tone={summary?.lowCount ? 'warning' : 'success'}
@@ -146,7 +153,7 @@ export default function RawStockPage() {
       <Tabs value={tab} onValueChange={(v) => setParams({ aba: v }, { replace: true })}>
         <TabsList>
           <TabsTrigger value="saldos"><Boxes /> Saldos</TabsTrigger>
-          <TabsTrigger value="especies"><Trees /> Por espécie</TabsTrigger>
+          <TabsTrigger value="especies"><Trees /> Por material</TabsTrigger>
           <TabsTrigger value="movimentacoes"><ArrowRightLeft /> Movimentações</TabsTrigger>
         </TabsList>
         <TabsContent value="saldos">
@@ -181,6 +188,7 @@ export default function RawStockPage() {
 }
 
 function BySpecies() {
+  const t = useTenant();
   const { data, isLoading } = useQuery({
     queryKey: ['raw-stock', 'by-material'],
     queryFn: () => get<{ materialId: string; name: string; unit: string; kind: string; quantity: number; value: number; minQuantity: number }[]>('/raw-stock/by-material'),
@@ -190,9 +198,9 @@ function BySpecies() {
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      {(['MADEIRA', 'INSUMO'] as const).map((k) => (
+      {t.vertical.materialKinds.filter((k) => data.some((d) => d.kind === k.value)).map(({ value: k, label }) => (
         <Card key={k}>
-          <CardHeader><CardTitle>{k === 'MADEIRA' ? 'Madeiras' : 'Insumos e ferragens'}</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{label}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             {data.filter((d) => d.kind === k).map((d) => (
               <div key={d.materialId} className="space-y-1.5">
@@ -259,6 +267,7 @@ const TITLES = { AJUSTE: 'Ajuste manual de estoque', INVENTARIO: 'Inventário (c
 
 function AdjustDialog({ value, onClose }: { value: { row: RawStockRow | null; type: 'AJUSTE' | 'INVENTARIO' | 'PERDA' } | null; onClose: () => void }) {
   const t = useTenant();
+  const { dimsKind } = useMaterialKinds();
   const materials = useOptions<MaterialOption>('/materials/options');
   const row = value?.row ?? null;
   const form = useForm<AdjustValues>({
@@ -297,7 +306,7 @@ function AdjustDialog({ value, onClose }: { value: { row: RawStockRow | null; ty
                   ))}
                 </NativeSelect>
               </Field>
-              {mat?.kind === 'MADEIRA' && (
+              {mat && dimsKind(mat.kind) && (
                 <div className="grid grid-cols-4 gap-2 sm:col-span-2">
                   <Field label="Tipo">
                     <NativeSelect {...form.register('form')}>

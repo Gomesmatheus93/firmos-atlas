@@ -131,7 +131,7 @@ export function PurchasesTab() {
         ]}
         onRowClick={(r) => setViewId(r.id)}
         toolbar={canWrite && <Button onClick={() => (setEditId(null), setFormOpen(true))}><Plus /> Nova compra</Button>}
-        empty={{ icon: ShoppingBasket, title: 'Nenhuma compra registrada', description: 'Registre as compras de madeira e insumos. Ao receber, o estoque e as contas a pagar são gerados automaticamente.', action: canWrite && <Button onClick={() => setFormOpen(true)}><Plus /> Registrar compra</Button> }}
+        empty={{ icon: ShoppingBasket, title: 'Nenhuma compra registrada', description: 'Registre suas compras. Ao receber, o estoque e as contas a pagar são gerados automaticamente.', action: canWrite && <Button onClick={() => setFormOpen(true)}><Plus /> Registrar compra</Button> }}
       />
       <PurchaseSheet open={formOpen} id={editId} onClose={() => setFormOpen(false)} onNewSupplier={() => setNewSupplier(true)} />
       <SupplierSheet value={newSupplier ? 'new' : null} onClose={() => setNewSupplier(false)} />
@@ -150,7 +150,7 @@ function usePurchaseActions() {
   return {
     pending: receive.isPending || cancel.isPending,
     receive: async (p: { id: string; number: number }) => {
-      if (await confirm({ title: `Receber a compra ${docNumber(t, 'purchase', p.number)}?`, description: 'A madeira entra no estoque de matéria-prima (com custo médio atualizado, frete rateado) e as parcelas viram contas a pagar.', confirmText: 'Confirmar recebimento' }))
+      if (await confirm({ title: `Receber a compra ${docNumber(t, 'purchase', p.number)}?`, description: 'Os itens entram no estoque (com custo médio atualizado e frete rateado) e as parcelas viram contas a pagar.', confirmText: 'Confirmar recebimento' }))
         receive.mutate(p.id);
     },
     cancel: async (p: { id: string; number: number; status: PurchaseStatus }) => {

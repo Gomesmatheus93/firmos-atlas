@@ -111,7 +111,7 @@ function TitleForm({ kind, initial, onClose }: { kind: Kind; initial?: TitleRow;
             ))}
           </div>
         )}
-        <Field label="Descrição" required error={e.description?.message}><Input {...form.register('description')} placeholder={rec ? 'Ex.: Venda de sobras de madeira' : 'Ex.: Conta de energia'} /></Field>
+        <Field label="Descrição" required error={e.description?.message}><Input {...form.register('description')} placeholder={rec ? 'Ex.: Venda avulsa' : 'Ex.: Conta de energia'} /></Field>
         <div className="grid grid-cols-2 gap-3">
           {!initial && (rec ? (
             <Field label="Cliente (opcional)" className="col-span-2"><NativeSelect {...form.register('customerId')}><option value="">—</option>{customers.data?.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}</NativeSelect></Field>

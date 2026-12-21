@@ -18,7 +18,7 @@ import { Field, FormSection } from '@/components/form/field';
 import { CustomerSheet } from './customers';
 
 type FormValues = z.input<typeof salesOrderSchema>;
-export interface ProductOption { id: string; sku: string; name: string; category: string; salePrice: number; isCustom: boolean; heightCm: number | null; widthCm: number | null; available: number }
+export interface ProductOption { id: string; sku: string; name: string; category: string; salePrice: number; isCustom: boolean; isService?: boolean; heightCm: number | null; widthCm: number | null; available: number }
 interface CustomerAddr { id: string; label: string; street: string; number: string | null; city: string; isDefault: boolean }
 
 export interface OrderEditable {
@@ -80,9 +80,10 @@ function OrderForm({ initial, customerId, onClose }: { initial?: OrderEditable; 
           discountType: 'VALOR',
           discountValue: 0,
           freight: 0,
-          hasDelivery: true,
+          // padrões do nicho (ex.: serviços já nascem com ordem de serviço; loja sem entrega)
+          hasDelivery: t.modules.entregas && t.vertical.orderDefaults.hasDelivery,
           deliveryAddressId: null,
-          hasInstallation: false,
+          hasInstallation: t.modules.instalacoes && t.vertical.orderDefaults.hasInstallation,
           installationValue: 0,
           paymentMethod: t.settings.paymentMethods[0] ?? '',
           installments: 1,
@@ -148,7 +149,8 @@ function OrderForm({ initial, customerId, onClose }: { initial?: OrderEditable; 
               const item = v.items?.[idx];
               const p = products.data?.find((x) => x.id === item?.productId);
               const qty = toNumber(item?.quantity);
-              const short = p && !p.isCustom ? Math.max(0, qty - p.available) : 0;
+              const stocked = !!p && !p.isCustom && !p.isService;
+              const short = stocked ? Math.max(0, qty - p.available) : 0;
               return (
                 <div key={f.id} className="rounded-lg border bg-muted/20 p-3">
                   <div className="grid items-end gap-3 sm:grid-cols-12">
@@ -156,11 +158,12 @@ function OrderForm({ initial, customerId, onClose }: { initial?: OrderEditable; 
                       <p className="text-sm font-medium">{p?.name ?? 'Produto'}</p>
                       <p className="text-xs text-muted-foreground">
                         <span className="font-mono">{p?.sku}</span>{' '}
-                        {p && !p.isCustom && (short > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-warning"><Factory className="h-3 w-3" /> {p.available} disponível · {short} será(ão) produzido(s)</span>
+                        {stocked && (short > 0 ? (
+                          <span className="inline-flex items-center gap-1 text-warning"><Factory className="h-3 w-3" /> {p.available} disponível · {short} {t.modules.producao ? 'será(ão) produzido(s)' : 'aguardando compra'}</span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-success"><CheckCircle2 className="h-3 w-3" /> {p.available} disponível em estoque</span>
                         ))}
+                        {p?.isService && <span className="text-sky-600 dark:text-sky-300">Serviço</span>}
                         {p?.isCustom && <span className="text-violet-600 dark:text-violet-300">Sob medida — será produzido</span>}
                       </p>
                     </div>
@@ -189,7 +192,7 @@ function OrderForm({ initial, customerId, onClose }: { initial?: OrderEditable; 
               {t.settings.productCategories.map((c) => (
                 <optgroup key={c} label={c}>
                   {products.data?.filter((p) => p.category === c).map((p) => (
-                    <option key={p.id} value={p.id}>{p.name} — {formatCurrency(p.salePrice)}{p.isCustom ? ' (sob medida)' : ` · ${p.available} disp.`}</option>
+                    <option key={p.id} value={p.id}>{p.name} — {formatCurrency(p.salePrice)}{p.isService ? ' (serviço)' : p.isCustom ? ' (sob medida)' : ` · ${p.available} disp.`}</option>
                   ))}
                 </optgroup>
               ))}
@@ -198,18 +201,18 @@ function OrderForm({ initial, customerId, onClose }: { initial?: OrderEditable; 
           </div>
         </FormSection>
 
-        <FormSection title="Entrega, instalação e valores">
+        <FormSection title={[t.modules.entregas && 'Entrega', t.modules.instalacoes && t.vertical.labels.installation, 'valores'].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Controller control={form.control} name="hasDelivery" render={({ field }) => (
+            {t.modules.entregas && <Controller control={form.control} name="hasDelivery" render={({ field }) => (
               <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3"><span className="text-sm font-medium">Entrega no endereço do cliente</span><Switch checked={field.value} onCheckedChange={field.onChange} /></label>
-            )} />
-            <Controller control={form.control} name="hasInstallation" render={({ field }) => (
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3"><span className="text-sm font-medium">Com instalação</span><Switch checked={field.value} onCheckedChange={field.onChange} /></label>
-            )} />
+            )} />}
+            {t.modules.instalacoes && <Controller control={form.control} name="hasInstallation" render={({ field }) => (
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border p-3"><span className="text-sm font-medium">Com {t.vertical.labels.installation.toLowerCase()}</span><Switch checked={field.value} onCheckedChange={field.onChange} /></label>
+            )} />}
           </div>
           <div className="grid gap-4 sm:grid-cols-4">
             {(v.hasDelivery || v.hasInstallation) && (
-              <Field label="Endereço de entrega / obra" className="sm:col-span-2" hint={v.customerId && cust.data && !cust.data.addresses.length ? 'Cliente sem endereço cadastrado' : undefined}>
+              <Field label={t.modules.entregas ? 'Endereço de entrega / obra' : 'Endereço do atendimento'} className="sm:col-span-2" hint={v.customerId && cust.data && !cust.data.addresses.length ? 'Cliente sem endereço cadastrado' : undefined}>
                 <NativeSelect {...form.register('deliveryAddressId')}>
                   <option value="">A confirmar</option>
                   {cust.data?.addresses.map((a) => (<option key={a.id} value={a.id}>{a.label} — {a.street}{a.number ? `, ${a.number}` : ''} ({a.city})</option>))}
@@ -217,7 +220,7 @@ function OrderForm({ initial, customerId, onClose }: { initial?: OrderEditable; 
               </Field>
             )}
             <Field label="Frete" prefix="R$" error={e.freight?.message}><Input type="number" step="0.01" min={0} {...form.register('freight')} /></Field>
-            {v.hasInstallation && <Field label="Valor da instalação" prefix="R$" error={e.installationValue?.message}><Input type="number" step="0.01" min={0} {...form.register('installationValue')} /></Field>}
+            {v.hasInstallation && <Field label={`Valor (${t.vertical.labels.installation.toLowerCase()})`} prefix="R$" error={e.installationValue?.message}><Input type="number" step="0.01" min={0} {...form.register('installationValue')} /></Field>}
           </div>
           <div className="grid gap-4 sm:grid-cols-6">
             <Field label="Desconto em">

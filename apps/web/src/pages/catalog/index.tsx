@@ -31,6 +31,7 @@ export interface ProductRow {
   photoUrl: string | null;
   salePrice: number;
   isCustom: boolean;
+  isService?: boolean;
   active: boolean;
   bomCount: number;
   estimatedCost: number;
@@ -59,6 +60,9 @@ function MarginBadge({ v }: { v: number }) {
 
 export default function CatalogPage() {
   const t = useTenant();
+  const usesDims = t.vertical.materialKinds.some((k) => k.usesDimensions);
+  // custo conhecido: ficha técnica (produção), custo médio de compra (revenda) ou serviço
+  const hasCost = (p: ProductRow) => p.bomCount > 0 || !t.modules.producao || !!p.isService;
   const { can } = useAuth();
   const canWrite = can('catalogo', 'write');
   const [params, setParams] = useSearchParams();
@@ -121,12 +125,16 @@ export default function CatalogPage() {
       },
     },
     { accessorKey: 'category', header: 'Categoria' },
-    { id: 'dims', header: 'Medidas (A × L × E)', enableSorting: false, cell: ({ row }) => <span className="text-muted-foreground">{dims(row.original)}</span> },
-    { id: 'wood', header: 'Madeira', enableSorting: false, cell: ({ row }) => row.original.mainMaterial?.name ?? '—' },
+    ...(usesDims
+      ? ([
+          { id: 'dims', header: 'Medidas (A × L × E)', enableSorting: false, cell: ({ row }) => <span className="text-muted-foreground">{dims(row.original)}</span> },
+          { id: 'wood', header: t.vertical.labels.mainMaterial, enableSorting: false, cell: ({ row }) => row.original.mainMaterial?.name ?? '—' },
+        ] as ColumnDef<ProductRow, unknown>[])
+      : []),
     { accessorKey: 'salePrice', header: 'Preço', meta: { align: 'right' }, cell: ({ row }) => <span className="font-medium">{formatCurrency(row.original.salePrice)}</span> },
-    { accessorKey: 'estimatedCost', header: 'Custo est.', enableSorting: false, meta: { align: 'right' }, cell: ({ row }) => (row.original.bomCount ? formatCurrency(row.original.estimatedCost) : <span className="text-xs text-warning">Sem ficha</span>) },
-    { accessorKey: 'margin', header: 'Margem', enableSorting: false, cell: ({ row }) => (row.original.bomCount ? <MarginBadge v={row.original.margin} /> : '—') },
-    { accessorKey: 'available', header: 'Disponível', enableSorting: false, meta: { align: 'right' }, cell: ({ row }) => (row.original.isCustom ? '—' : `${row.original.available} un`) },
+    { accessorKey: 'estimatedCost', header: 'Custo est.', enableSorting: false, meta: { align: 'right' }, cell: ({ row }) => (hasCost(row.original) ? formatCurrency(row.original.estimatedCost) : <span className="text-xs text-warning">Sem ficha</span>) },
+    { accessorKey: 'margin', header: 'Margem', enableSorting: false, cell: ({ row }) => (hasCost(row.original) ? <MarginBadge v={row.original.margin} /> : '—') },
+    { accessorKey: 'available', header: 'Disponível', enableSorting: false, meta: { align: 'right' }, cell: ({ row }) => (row.original.isCustom || row.original.isService ? '—' : `${row.original.available} un`) },
     { id: 'actions', header: '', size: 48, cell: ({ row }) => actions(row.original) },
   ];
 
@@ -160,7 +168,7 @@ export default function CatalogPage() {
             { key: 'active', label: 'Situação', options: [{ value: '1', label: 'Ativos' }, { value: '0', label: 'Inativos' }] },
           ]}
           onRowClick={canWrite ? (p) => setEditing({ id: p.id }) : undefined}
-          empty={{ icon: DoorOpen, title: 'Catálogo vazio', description: 'Cadastre portas, janelas e demais peças com sua ficha técnica.', action: canWrite && <Button onClick={() => setEditing({ id: null })}><Plus /> Cadastrar produto</Button> }}
+          empty={{ icon: DoorOpen, title: 'Catálogo vazio', description: t.modules.producao ? `Cadastre seus ${t.vertical.labels.products.toLowerCase()} com a ficha técnica (materiais por unidade).` : `Cadastre seus ${t.vertical.labels.products.toLowerCase()} com preço de venda.`, action: canWrite && <Button onClick={() => setEditing({ id: null })}><Plus /> Cadastrar produto</Button> }}
         />
       ) : isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-64" />)}</div>

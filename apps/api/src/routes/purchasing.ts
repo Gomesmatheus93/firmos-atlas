@@ -145,6 +145,7 @@ export async function purchasingRoutes(app: FastifyInstance) {
     const summary = {
       totalValue: data.reduce((s, r) => s.plus(r.value), D(0)),
       totalVolume: data.filter((r) => r.material.unit === 'm3').reduce((s, r) => s.plus(r.quantity.gt(0) ? r.quantity : 0), D(0)),
+      materials: new Set(data.filter((r) => r.quantity.gt(0)).map((r) => r.materialId)).size,
       lowCount: data.filter((r) => r.status !== 'OK').length,
       lines: total,
     };

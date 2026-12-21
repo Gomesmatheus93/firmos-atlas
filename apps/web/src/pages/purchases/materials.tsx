@@ -31,7 +31,7 @@ export interface MaterialRow {
   avgCost: number;
 }
 
-/** Cadastro de materiais: espécies de madeira (m³) e insumos (un, L, kg...). */
+/** Cadastro de materiais do nicho (madeira, chapas, ingredientes, insumos…), cada um com sua unidade. */
 export function MaterialsTable() {
   const t = useTenant();
   const { can } = useAuth();
@@ -54,7 +54,7 @@ export function MaterialsTable() {
         </div>
       ),
     },
-    { accessorKey: 'kind', header: 'Tipo', cell: ({ row }) => <Badge tone={row.original.kind === 'MADEIRA' ? 'brand' : 'neutral'}>{kindLabel(row.original.kind)}</Badge> },
+    { accessorKey: 'kind', header: 'Tipo', cell: ({ row }) => <Badge tone={row.original.kind === t.vertical.materialKinds[0]?.value ? 'brand' : 'neutral'}>{kindLabel(row.original.kind)}</Badge> },
     { accessorKey: 'stockQty', header: 'Saldo', enableSorting: false, meta: { align: 'right' }, cell: ({ row }) => formatQty(row.original.stockQty, row.original.unit) },
     { accessorKey: 'avgCost', header: 'Custo médio', enableSorting: false, meta: { align: 'right' }, cell: ({ row }) => `${formatCurrency(row.original.avgCost)} / ${row.original.unit === 'm3' ? 'm³' : row.original.unit}` },
     { accessorKey: 'active', header: 'Situação', enableSorting: false, cell: ({ row }) => (row.original.active ? <Badge tone="success" dot>Ativo</Badge> : <Badge dot>Inativo</Badge>) },
@@ -100,7 +100,7 @@ export function MaterialsTable() {
             </Button>
           )
         }
-        empty={{ icon: Trees, title: `Nenhum material cadastrado`, description: 'Cadastre as espécies de madeira e os insumos que você compra e consome.' }}
+        empty={{ icon: Trees, title: `Nenhum material cadastrado`, description: `Cadastre ${t.vertical.materialKinds.map((k) => k.label.toLowerCase()).join(', ')} que você compra e consome.` }}
       />
       <MaterialSheet value={editing} onClose={() => setEditing(null)} />
     </>
