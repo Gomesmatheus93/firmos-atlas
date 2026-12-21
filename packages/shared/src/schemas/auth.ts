@@ -35,6 +35,8 @@ export const userSchema = z.object({
   role: z.enum(ROLES, { errorMap: () => ({ message: 'Selecione o perfil' }) }),
   active: z.boolean().default(true),
   password: z.string().min(6, 'Mínimo de 6 caracteres').optional().or(z.literal('')),
+  /** acesso ao bloco de notas privado (liberado pelo administrador) */
+  privateNotesEnabled: z.boolean().default(false),
 });
 export type UserInput = z.infer<typeof userSchema>;
 
@@ -42,3 +44,17 @@ export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Informe a senha atual'),
   newPassword: z.string().min(6, 'A nova senha deve ter pelo menos 6 caracteres'),
 });
+
+// ── Bloco de notas privado (conteúdo cifrado no navegador; o servidor só guarda texto cifrado) ──
+const b64 = (max: number) => z.string().min(1).max(max).regex(/^[A-Za-z0-9+/=]+$/, 'Formato inválido');
+export const NOTE_KDF_MIN_ITERATIONS = 100_000;
+export const noteVaultSchema = z.object({
+  salt: b64(64),
+  iterations: z.number().int().min(NOTE_KDF_MIN_ITERATIONS).max(5_000_000),
+  verifier: b64(512),
+});
+export const privateNoteSchema = z.object({ ciphertext: b64(1_400_000) });
+export const noteVaultRekeySchema = noteVaultSchema.extend({
+  notes: z.array(z.object({ id: z.string().min(1), ciphertext: b64(1_400_000) })).max(2000),
+});
+export const noteVaultResetSchema = z.object({ password: z.string().min(1, 'Informe a senha da sua conta') });

@@ -23,10 +23,10 @@ const itemCls =
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const navigate = useNavigate();
   const tenant = useTenant();
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const [query, setQuery] = React.useState('');
   const q = useDebounced(query, 250);
-  const groups = visibleNav(tenant, (r) => can(r));
+  const groups = visibleNav(tenant, (r) => can(r), user);
   const L = tenant.vertical.labels.modules;
 
   const search = useQuery({

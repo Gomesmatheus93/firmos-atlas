@@ -25,6 +25,7 @@ interface UserRow {
   email: string;
   role: Role;
   active: boolean;
+  privateNotesEnabled: boolean;
   lastLoginAt: string | null;
 }
 
@@ -134,14 +135,20 @@ export function UsersSettings() {
 function UserSheet({ value, onClose }: { value: UserRow | null | 'new'; onClose: () => void }) {
   const isNew = value === 'new';
   const row = value && value !== 'new' ? value : null;
+  const { user: me, refreshUser } = useAuth();
   const form = useForm<UserInput>({
     resolver: zodResolver(userSchema),
-    values: row ? { name: row.name, email: row.email, role: row.role, active: row.active, password: '' } : { name: '', email: '', role: 'VENDEDOR', active: true, password: '' },
+    values: row
+      ? { name: row.name, email: row.email, role: row.role, active: row.active, privateNotesEnabled: row.privateNotesEnabled, password: '' }
+      : { name: '', email: '', role: 'VENDEDOR', active: true, privateNotesEnabled: false, password: '' },
   });
   const m = useApiMutation((b: UserInput) => (row ? put(`/users/${row.id}`, b) : post('/users', b)), {
     success: row ? 'Usuário atualizado.' : 'Usuário criado.',
     invalidate: ['users'],
-    onSuccess: onClose,
+    onSuccess: () => {
+      if (row && row.id === me?.id) void refreshUser(); // o próprio admin: atualiza o menu na hora
+      onClose();
+    },
     setError: form.setError,
   });
   const e = form.formState.errors;
@@ -180,6 +187,19 @@ function UserSheet({ value, onClose }: { value: UserRow | null | 'new'; onClose:
               <div className="flex items-center justify-between rounded-lg border p-3">
                 <Label htmlFor="u-active">Usuário ativo</Label>
                 <Switch id="u-active" checked={field.value} onCheckedChange={field.onChange} />
+              </div>
+            )}
+          />
+          <Controller
+            control={form.control}
+            name="privateNotesEnabled"
+            render={({ field }) => (
+              <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                <div className="space-y-0.5">
+                  <Label htmlFor="u-notes">Bloco de notas privado</Label>
+                  <p className="text-xs text-muted-foreground">Libera a aba de anotações confidenciais, protegidas por uma senha só do usuário. Ninguém mais consegue ler, nem o administrador.</p>
+                </div>
+                <Switch id="u-notes" checked={!!field.value} onCheckedChange={field.onChange} />
               </div>
             )}
           />

@@ -4,6 +4,7 @@ import {
   Factory,
   Hammer,
   LayoutDashboard,
+  LockKeyhole,
   Package,
   Settings,
   ShoppingBasket,
@@ -14,14 +15,16 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ModuleKey, Resource } from '@atlas/shared';
-import type { TenantConfig } from './types';
+import type { SessionUser, TenantConfig } from './types';
 
 export interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
-  resource: Resource;
+  /** sem `resource`: visível a qualquer perfil (respeitando `onlyIf`) */
+  resource?: Resource;
   module?: ModuleKey;
+  onlyIf?: (u: SessionUser | null) => boolean;
   badgeKey?: string;
 }
 export interface NavGroup {
@@ -60,12 +63,16 @@ export function buildNav(t: TenantConfig): NavGroup[] {
         { to: '/configuracoes', label: 'Configurações', icon: Settings, resource: 'configuracoes' },
       ],
     },
+    {
+      label: 'Pessoal',
+      items: [{ to: '/notas', label: 'Bloco de notas', icon: LockKeyhole, onlyIf: (u) => !!u?.privateNotesEnabled }],
+    },
   ];
 }
 
-export function visibleNav(t: TenantConfig, can: (r: Resource) => boolean): NavGroup[] {
+export function visibleNav(t: TenantConfig, can: (r: Resource) => boolean, user: SessionUser | null): NavGroup[] {
   return buildNav(t)
-    .map((g) => ({ ...g, items: g.items.filter((i) => can(i.resource)) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => (!i.resource || can(i.resource)) && (!i.onlyIf || i.onlyIf(user))) }))
     .filter((g) => g.items.length > 0);
 }
 

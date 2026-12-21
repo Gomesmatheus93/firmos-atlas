@@ -36,6 +36,8 @@ export interface SessionUser {
   name: string;
   email: string;
   role: Role;
+  /** bloco de notas privado liberado pelo administrador */
+  privateNotesEnabled?: boolean;
 }
 
 export interface Paginated<T> {

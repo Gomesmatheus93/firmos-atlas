@@ -50,21 +50,25 @@ enum Role {
 }
 
 model User {
-  id               String         @id @default(cuid())
-  tenantId         String
-  tenant           Tenant         @relation(fields: [tenantId], references: [id])
-  name             String
-  email            String
-  passwordHash     String
-  role             Role
-  active           Boolean        @default(true)
-  lastLoginAt      DateTime?
-  resetTokenHash   String?
-  resetTokenExpiry DateTime?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-  deletedAt        DateTime?
-  refreshTokens    RefreshToken[]
+  id                  String         @id @default(cuid())
+  tenantId            String
+  tenant              Tenant         @relation(fields: [tenantId], references: [id])
+  name                String
+  email               String
+  passwordHash        String
+  role                Role
+  active              Boolean        @default(true)
+  lastLoginAt         DateTime?
+  resetTokenHash      String?
+  resetTokenExpiry    DateTime?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  deletedAt           DateTime?
+  /// liberado pelo administrador: acesso ao bloco de notas privado (criptografado)
+  privateNotesEnabled Boolean        @default(false)
+  refreshTokens       RefreshToken[]
+  noteVault           NoteVault?
+  privateNotes        PrivateNote[]
 
   @@unique([tenantId, email])
 }
@@ -736,4 +740,34 @@ model Payment {
 
   @@index([tenantId, date])
   @@index([tenantId, accountId])
+}
+
+/// Cofre do bloco de notas privado de um usuário. A senha do cofre nunca chega ao servidor:
+/// o navegador deriva a chave (PBKDF2) com este sal e prova que a senha está certa
+/// decifrando o `verifier` (um texto fixo cifrado com a mesma chave).
+model NoteVault {
+  id         String   @id @default(cuid())
+  tenantId   String
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  salt       String
+  iterations Int
+  verifier   String // base64: iv + texto cifrado (AES-GCM)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tenantId])
+}
+
+/// Nota privada: título e texto ficam cifrados (AES-GCM) no navegador; o servidor só guarda o conteúdo cifrado.
+model PrivateNote {
+  id         String   @id @default(cuid())
+  tenantId   String
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ciphertext String // base64: iv + texto cifrado de {title, body}
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tenantId, userId, updatedAt])
 }

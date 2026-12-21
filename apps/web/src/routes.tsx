@@ -24,5 +24,7 @@ export const ROUTES: AppRoute[] = [
   { path: '/financeiro', resource: 'financeiro', Component: lazy(() => import('./pages/finance')) },
   { path: '/relatorios', resource: 'relatorios', Component: lazy(() => import('./pages/reports')) },
   { path: '/imprimir/relatorio/:key', resource: 'relatorios', bare: true, Component: lazy(() => import('./pages/print/report')) },
+  // sem `resource`: qualquer perfil; a liberação é por usuário (privateNotesEnabled) e conferida pela API
+  { path: '/notas', Component: lazy(() => import('./pages/notes')) },
   { path: '/configuracoes', resource: 'configuracoes', Component: lazy(() => import('./pages/settings')) },
 ];

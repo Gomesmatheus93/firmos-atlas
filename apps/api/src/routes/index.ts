@@ -9,6 +9,7 @@ import { salesRoutes } from './sales';
 import { servicesRoutes } from './services';
 import { financeRoutes } from './finance';
 import { reportsRoutes } from './reports';
+import { privateNotesRoutes } from './private-notes';
 
 /** Rotas dos módulos de negócio. */
 export async function registerModuleRoutes(api: FastifyInstance) {
@@ -22,4 +23,5 @@ export async function registerModuleRoutes(api: FastifyInstance) {
   await api.register(servicesRoutes);
   await api.register(financeRoutes);
   await api.register(reportsRoutes);
+  await api.register(privateNotesRoutes);
 }

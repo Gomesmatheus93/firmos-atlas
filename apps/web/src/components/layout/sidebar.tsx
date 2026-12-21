@@ -32,7 +32,7 @@ export function SidebarContent({ collapsed = false, onNavigate, onToggle }: { co
   const tenant = useTenant();
   const { can, user } = useAuth();
   const { data: alerts } = useAlerts();
-  const groups = visibleNav(tenant, (r) => can(r));
+  const groups = visibleNav(tenant, (r) => can(r), user);
   // ativo calculado aqui (classe em texto): o Tooltip (Slot do Radix) não aceita className em função
   const { pathname } = useLocation();
   const isActiveRoute = (to: string) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`));

@@ -17,6 +17,8 @@ interface AuthState {
   setTenant: (t: TenantConfig) => void;
   can: (resource: Resource, access?: Access) => boolean;
   moduleOn: (m: ModuleKey) => boolean;
+  /** recarrega o usuário da sessão (ex.: após o admin alterar o próprio cadastro) */
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -98,6 +100,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return true;
       },
       moduleOn: (m) => !!tenant?.modules[m],
+      refreshUser: async () => {
+        const d = await api<{ user: SessionUser }>('/auth/me');
+        setUser(d.user);
+      },
     }),
     [status, user, tenant, login, signup, logout],
   );

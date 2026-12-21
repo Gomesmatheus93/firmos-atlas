@@ -15,7 +15,7 @@ export class AppError extends Error {
 
 export const badRequest = (msg: string, details?: unknown) => new AppError(400, 'REQUISICAO_INVALIDA', msg, details);
 /** Substantivos femininos usados nas mensagens (concordância de "encontrado/encontrada"). */
-const FEMININE = new Set(['Categoria', 'Compra', 'Entrega', 'Instalação', 'Linha de estoque', 'Ordem de produção', 'Conta', 'Conta financeira', 'Movimentação']);
+const FEMININE = new Set(['Categoria', 'Compra', 'Entrega', 'Instalação', 'Linha de estoque', 'Ordem de produção', 'Conta', 'Conta financeira', 'Movimentação', 'Nota']);
 export const notFound = (what = 'Registro') => new AppError(404, 'NAO_ENCONTRADO', `${what} não ${FEMININE.has(what) ? 'encontrada' : 'encontrado'}.`);
 export const forbidden = (msg = 'Você não tem permissão para esta ação.') => new AppError(403, 'SEM_PERMISSAO', msg);
 export const unauthorized = (msg = 'Sessão expirada. Entre novamente.') => new AppError(401, 'NAO_AUTENTICADO', msg);
