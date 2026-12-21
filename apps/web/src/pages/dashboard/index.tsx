@@ -36,7 +36,7 @@ function Delta({ cur, prev, label }: { cur: number; prev?: number; label: string
   const down = v < -0.5;
   const Icon = up ? ArrowUpRight : down ? ArrowDownRight : Minus;
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+    <span className="inline-flex min-w-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
       <span className={cn('inline-flex items-center gap-0.5 rounded px-1 py-0.5 font-medium', up && 'bg-success/10 text-success', down && 'bg-destructive/10 text-destructive')}>
         <Icon className="h-3.5 w-3.5" aria-hidden />
         {Math.abs(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
@@ -48,7 +48,7 @@ function Delta({ cur, prev, label }: { cur: number; prev?: number; label: string
 
 function Sparkline({ data, color }: { data: number[]; color: string }) {
   return (
-    <div className="h-10 w-24 shrink-0" aria-hidden>
+    <div className="h-8 w-20 shrink-0" aria-hidden>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data.map((v, i) => ({ i, v }))} margin={{ top: 4, right: 2, bottom: 4, left: 2 }}>
           <Line dataKey="v" stroke={color} strokeWidth={2} dot={false} isAnimationActive={false} type="monotone" />
@@ -70,11 +70,9 @@ function KpiCard({ k, color }: { k: Kpi; color: string }) {
           </span>
         </Tooltip>
       </div>
-      <div className="flex items-end justify-between gap-2">
-        <div className="min-w-0">
-          <p className={cn('truncate text-2xl font-semibold tabular-nums tracking-tight', k.tone === 'danger' && 'text-destructive')}>{fmt(k.value, k.format)}</p>
-          {k.previous !== undefined && <Delta cur={k.value} prev={k.previous} label="vs. mês anterior" />}
-        </div>
+      <p className={cn('truncate text-2xl font-semibold tabular-nums tracking-tight', k.tone === 'danger' && 'text-destructive')} title={fmt(k.value, k.format)}>{fmt(k.value, k.format)}</p>
+      <div className="mt-auto flex min-h-8 items-end justify-between gap-2">
+        {k.previous !== undefined ? <Delta cur={k.value} prev={k.previous} label="vs. mês ant." /> : <span />}
         {k.spark && <Sparkline data={k.spark} color={color} />}
       </div>
     </Card>
@@ -84,6 +82,7 @@ function KpiCard({ k, color }: { k: Kpi; color: string }) {
 
 function RevenueChart({ data, year, onYear }: { data: NonNullable<Dashboard['revenue']>; year: number; onYear: (y: number) => void }) {
   const c = useChartColors();
+  const hasPrev = data.previousTotal > 0;
   return (
     <Card className="flex flex-col p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -98,16 +97,16 @@ function RevenueChart({ data, year, onYear }: { data: NonNullable<Dashboard['rev
           {data.years.map((y) => (<option key={y} value={y}>{y}</option>))}
         </NativeSelect>
       </div>
-      <div className="mt-3"><LegendItems items={[{ label: String(data.year), color: c.in }, { label: String(data.year - 1), color: c.muted, line: true, dashed: true }]} /></div>
-      <div className="mt-2 h-64" role="img" aria-label={`Faturamento mensal de ${data.year} comparado a ${data.year - 1}`}>
+      {hasPrev && <div className="mt-3"><LegendItems items={[{ label: String(data.year), color: c.in }, { label: String(data.year - 1), color: c.muted, line: true, dashed: true }]} /></div>}
+      <div className="mt-3 h-64" role="img" aria-label={`Faturamento mensal de ${data.year}${hasPrev ? ` comparado a ${data.year - 1}` : ''}`}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data.months} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={c.grid} />
             <XAxis dataKey="label" {...axisProps(c)} />
-            <YAxis {...axisProps(c)} tickFormatter={compactBRL} width={60} />
+            <YAxis {...axisProps(c)} tickFormatter={compactBRL} width={72} />
             <RTooltip cursor={{ fill: c.grid, opacity: 0.5 }} content={<ChartTooltip />} />
             <Bar dataKey="current" name={String(data.year)} fill={c.in} radius={[4, 4, 0, 0]} maxBarSize={32} />
-            <Line dataKey="previous" name={String(data.year - 1)} stroke={c.muted} strokeDasharray="4 4" strokeWidth={2} dot={false} type="monotone" />
+            {hasPrev && <Line dataKey="previous" name={String(data.year - 1)} stroke={c.muted} strokeDasharray="4 4" strokeWidth={2} dot={false} type="monotone" />}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -195,22 +194,22 @@ export default function DashboardPage() {
       <PageHeader title={`${greeting()}, ${user?.name.split(' ')[0]} 👋`} description={t.vertical.labels.dashboardSubtitle} />
       <div className="space-y-4">
         {!d ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28" />)}</div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-28" />)}</div>
         ) : (
           d.kpis.length > 0 && (
-            <div className={cn('grid gap-4 sm:grid-cols-2', d.kpis.length >= 5 ? 'xl:grid-cols-5' : d.kpis.length === 4 ? 'xl:grid-cols-4' : 'xl:grid-cols-3')}>
+            <div className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0', d.kpis.length >= 5 ? 'lg:grid-cols-6 2xl:grid-cols-5 lg:[&>*:nth-child(-n+3)]:col-span-2 lg:[&>*:nth-child(n+4)]:col-span-3 2xl:[&>*]:!col-span-1' : d.kpis.length === 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3')}>
               {d.kpis.map((k) => <KpiCard key={k.key} k={k} color={c.brand} />)}
             </div>
           )
         )}
 
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2">{d?.revenue ? <RevenueChart data={d.revenue} year={d.revenue.year} onYear={setYear} /> : !d ? <Skeleton className="h-[360px]" /> : d.operational.length > 0 && <OperationalCard items={d.operational} />}</div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
+          <div className="min-w-0 lg:col-span-2">{d?.revenue ? <RevenueChart data={d.revenue} year={d.revenue.year} onYear={setYear} /> : !d ? <Skeleton className="h-[360px]" /> : d.operational.length > 0 && <OperationalCard items={d.operational} />}</div>
           <AlertsCard items={alerts.data?.items ?? []} loading={alerts.isLoading} />
         </div>
 
         {d && (d.revenue || d.latestOrders) && (
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
             {d.revenue && d.operational.length > 0 && <OperationalCard items={d.operational} />}
             {d.latestOrders && (
               <Card className={cn(d.revenue && d.operational.length > 0 ? 'lg:col-span-2' : 'lg:col-span-3')}>

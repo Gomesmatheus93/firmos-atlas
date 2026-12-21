@@ -107,6 +107,17 @@ async function runOps(db: TenantDb, who: Who, r: Rng, orderId: string, target: '
     if (target !== 'EM_PRODUCAO') await moveProductionOrder(db, who, op.id, target);
     const started = past(addDays(date, r.int(0, 2)));
     await db.productionOrder.update({ where: { id: op.id }, data: { createdAt: date, startedAt: started, ...(target === 'CONCLUIDA' ? { finishedAt: past(addDays(started, r.int(3, 8))) } : {}) } });
+    // perdas de corte (rachaduras, nós, erros de medida) em parte das OPs que passaram do corte
+    if (target !== 'EM_PRODUCAO' && r.chance(0.45)) {
+      const reqs = await requirementsFor(db, op.productId, op.quantity, op.customHeightCm?.toNumber() ?? null, op.customWidthCm?.toNumber() ?? null);
+      const woods = await db.material.findMany({ where: { id: { in: reqs.map((x) => x.materialId) }, kind: 'MADEIRA' }, select: { id: true } });
+      const wood = reqs.find((x) => woods.some((w) => w.id === x.materialId));
+      if (wood) {
+        await db.productionLoss.create({
+          data: { tenantId: who.tenantId, orderId: op.id, materialId: wood.materialId, quantity: Math.round(wood.required * (0.03 + r.next() * 0.1) * 1000) / 1000 + 0.001, reason: r.pick(['Rachadura no corte', 'Nó solto', 'Erro de medida', 'Empeno']), deducted: false, userName: who.userName },
+        });
+      }
+    }
   }
 }
 
