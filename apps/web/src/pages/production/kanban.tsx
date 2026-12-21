@@ -11,7 +11,7 @@ import type { OpRow } from './shared';
 
 const COLUMNS: ProductionStatus[] = ['AGUARDANDO', 'EM_PRODUCAO', 'ACABAMENTO', 'CONCLUIDA'];
 const COL_ACCENT: Record<string, string> = {
-  AGUARDANDO: 'bg-stone-400',
+  AGUARDANDO: 'bg-slate-400',
   EM_PRODUCAO: 'bg-sky-500',
   ACABAMENTO: 'bg-violet-500',
   CONCLUIDA: 'bg-emerald-500',

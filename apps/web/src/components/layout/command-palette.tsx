@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Command } from 'cmdk';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Loader2, Plus, Search, User, DoorOpen } from 'lucide-react';
+import { FileText, Loader2, Plus, Search, User, Tag } from 'lucide-react';
 import { useAuth, useTenant } from '@/lib/auth';
 import { visibleNav } from '@/lib/nav';
 import { get } from '@/lib/api';
@@ -50,12 +50,12 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     { label: 'Novo lançamento financeiro', to: '/financeiro?novo=lancamento', ok: can('financeiro', 'write') },
   ].filter((c) => c.ok);
 
-  const icon = (t: SearchHit['type']) => (t === 'cliente' || t === 'fornecedor' ? <User /> : t === 'produto' ? <DoorOpen /> : <FileText />);
+  const icon = (t: SearchHit['type']) => (t === 'cliente' || t === 'fornecedor' ? <User /> : t === 'produto' ? <Tag /> : <FileText />);
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content className="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl border bg-popover shadow-lift data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95">
           <DialogPrimitive.Title className="sr-only">Busca e comandos</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">Navegue pelo sistema, busque registros ou crie novos.</DialogPrimitive.Description>

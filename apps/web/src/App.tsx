@@ -13,6 +13,7 @@ import { ConfirmProvider } from './components/ui/confirm';
 import { TooltipProvider } from './components/ui/misc';
 import { EmptyState } from './components/data/empty-state';
 import LoginPage from './pages/auth/login';
+import SignupPage from './pages/auth/signup';
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/auth/forgot';
 import { ROUTES } from './routes';
 
@@ -73,6 +74,7 @@ export function App() {
                 <Suspense fallback={<FullScreenLoader />}>
                   <Routes>
                     <Route path="/login" element={<LoginPage />} />
+                    <Route path="/cadastro" element={<SignupPage />} />
                     <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
                     <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
                     {ROUTES.filter((r) => r.bare).map((r) => (

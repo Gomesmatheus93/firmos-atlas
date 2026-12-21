@@ -14,8 +14,8 @@ export function SidebarContent({ collapsed = false, onNavigate, onToggle }: { co
   const groups = visibleNav(tenant, (r) => can(r));
 
   return (
-    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className={cn('flex h-16 shrink-0 items-center gap-3 px-4', collapsed && 'justify-center px-0')}>
+    <div className="flex h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+      <div className={cn('flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-4', collapsed && 'justify-center px-0')}>
         <BrandMark logoUrl={tenant.logoUrl} name={tenant.systemName} />
         {!collapsed && (
           <div className="min-w-0">
@@ -29,9 +29,9 @@ export function SidebarContent({ collapsed = false, onNavigate, onToggle }: { co
         {groups.map((g) => (
           <div key={g.label}>
             {!collapsed ? (
-              <p className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-sidebar-muted/80">{g.label}</p>
+              <p className="mb-1.5 px-3 text-[11px] font-medium uppercase tracking-[0.06em] text-sidebar-muted">{g.label}</p>
             ) : (
-              <div className="mx-auto mb-2 h-px w-6 bg-sidebar-border/15" aria-hidden />
+              <div className="mx-auto mb-2 h-px w-6 bg-sidebar-border" aria-hidden />
             )}
             <ul className="space-y-0.5">
               {g.items.map((item) => {
@@ -45,21 +45,21 @@ export function SidebarContent({ collapsed = false, onNavigate, onToggle }: { co
                         onClick={onNavigate}
                         className={({ isActive }) =>
                           cn(
-                            'group relative flex h-9 items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-active',
+                            'group relative flex h-9 items-center gap-3 rounded-lg px-3 text-[13.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             collapsed && 'justify-center px-0',
                             isActive
-                              ? 'bg-sidebar-active text-sidebar-active-foreground shadow-soft'
-                              : 'text-sidebar-foreground/80 hover:bg-sidebar-foreground/[0.07] hover:text-sidebar-foreground',
+                              ? 'bg-sidebar-active/10 text-sidebar-active-foreground before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-sidebar-active dark:bg-sidebar-active/15'
+                              : 'text-sidebar-foreground/75 hover:bg-sidebar-foreground/[0.05] hover:text-sidebar-foreground',
                           )
                         }
                       >
-                        <item.icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                        <item.icon className="h-[18px] w-[18px] shrink-0 opacity-80 group-aria-[current=page]:opacity-100" aria-hidden />
                         {!collapsed && <span className="truncate">{item.label}</span>}
                         {count > 0 &&
                           (collapsed ? (
                             <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-highlight ring-2 ring-sidebar" aria-label={`${count} pendências`} />
                           ) : (
-                            <span className="ml-auto rounded-full bg-sidebar-foreground/15 px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums group-aria-[current=page]:bg-black/15">
+                            <span className="ml-auto rounded-full bg-sidebar-foreground/[0.08] px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums group-aria-[current=page]:bg-sidebar-active/15">
                               {count > 99 ? '99+' : count}
                             </span>
                           ))}
@@ -73,13 +73,13 @@ export function SidebarContent({ collapsed = false, onNavigate, onToggle }: { co
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-sidebar-border/10 p-3">
+      <div className="shrink-0 border-t border-sidebar-border p-3">
         {onToggle && (
           <button
             type="button"
             onClick={onToggle}
             className={cn(
-              'flex h-8 w-full items-center gap-2 rounded-lg px-3 text-xs text-sidebar-muted transition-colors hover:bg-sidebar-foreground/[0.07] hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-active',
+              'flex h-8 w-full items-center gap-2 rounded-lg px-3 text-xs text-sidebar-muted transition-colors hover:bg-sidebar-foreground/[0.05] hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               collapsed && 'justify-center px-0',
             )}
             aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
@@ -88,7 +88,7 @@ export function SidebarContent({ collapsed = false, onNavigate, onToggle }: { co
           </button>
         )}
         {!collapsed && tenant.showPoweredBy && (
-          <p className="mt-2 px-3 text-[10.5px] text-sidebar-muted/70">Powered by Firmus Atlas</p>
+          <p className="mt-2 px-3 text-[10.5px] text-sidebar-muted">Powered by Firmus Atlas</p>
         )}
       </div>
     </div>

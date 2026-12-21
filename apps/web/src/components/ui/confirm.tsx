@@ -29,7 +29,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
       {children}
       <AD.Root open={!!state} onOpenChange={(o) => !o && close(false)}>
         <AD.Portal>
-          <AD.Overlay className="fixed inset-0 z-50 bg-stone-950/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+          <AD.Overlay className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
           <AD.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-card p-5 shadow-lift data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95">
             <div className="flex gap-4">
               {state?.destructive && (

@@ -6,7 +6,8 @@ export type Mode = 'light' | 'dark';
  * Aplica a marca do tenant como CSS variables (HSL) no <html>.
  * - Gera tons 50–900 da cor primária e da cor de destaque.
  * - Garante contraste AA (4.5:1) para --primary sobre o fundo do modo atual.
- * - Sidebar usa o tom 900 da marca (como a referência: marrom escuro) e o destaque no item ativo.
+ * - Sidebar clara (estilo SaaS): fundo neutro, item ativo com fundo levemente tingido
+ *   pela cor primária (bg-sidebar-active/10) e texto na cor primária com contraste garantido.
  */
 export function applyBrandTheme(primary: string, accent: string, mode: Mode, target: HTMLElement = document.documentElement) {
   const p = buildShades(primary);
@@ -14,30 +15,35 @@ export function applyBrandTheme(primary: string, accent: string, mode: Mode, tar
   const vars: Record<string, string> = {};
   for (const k of SHADE_KEYS) vars[`--brand-${k}`] = hslStr(p[k]);
 
-  const base = hexToHsl(primary);
   if (mode === 'light') {
-    const prim = ensureContrast(primary, '#fbfaf8', 4.5);
+    const prim = ensureContrast(primary, '#f8fafc', 4.5);
     vars['--primary'] = hslStr(hexToHsl(prim));
     vars['--primary-foreground'] = hslStr(hexToHsl(readableOn(prim)));
     vars['--ring'] = hslStr(hexToHsl(prim));
-    vars['--sidebar'] = hslStr({ h: base.h, s: Math.min(base.s, 45), l: 14 });
+    vars['--sidebar'] = '0 0% 100%';
+    vars['--sidebar-foreground'] = '217 33% 17%';
+    vars['--sidebar-muted'] = '215 16% 47%';
+    vars['--sidebar-border'] = '214 32% 91%';
+    vars['--sidebar-active'] = hslStr(hexToHsl(prim));
+    // texto do item ativo sobre o fundo tingido (≈ brand-50)
+    vars['--sidebar-active-foreground'] = hslStr(hexToHsl(ensureContrast(prim, hslToHex(p[50]), 4.5)));
     vars['--chart-1'] = hslStr(p[600]);
   } else {
-    const prim = ensureContrast(hslToHex(p[400]), '#121010', 4.5);
+    const prim = ensureContrast(hslToHex(p[400]), '#0b1120', 4.5);
     vars['--primary'] = hslStr(hexToHsl(prim));
     vars['--primary-foreground'] = hslStr(hexToHsl(readableOn(prim)));
     vars['--ring'] = hslStr(hexToHsl(prim));
-    vars['--sidebar'] = hslStr({ h: base.h, s: Math.min(base.s, 25), l: 8 });
+    vars['--sidebar'] = '222 41% 7%';
+    vars['--sidebar-foreground'] = '210 40% 92%';
+    vars['--sidebar-muted'] = '215 20% 62%';
+    vars['--sidebar-border'] = '217 30% 16%';
+    vars['--sidebar-active'] = hslStr(hexToHsl(prim));
+    vars['--sidebar-active-foreground'] = hslStr(hexToHsl(ensureContrast(hslToHex(p[300]), '#0f1a33', 4.5)));
     vars['--chart-1'] = hslStr(p[400]);
   }
   const acc = hexToHsl(accent);
   vars['--highlight'] = hslStr(acc);
   vars['--highlight-foreground'] = hslStr(hexToHsl(readableOn(accent)));
-  vars['--sidebar-foreground'] = hslStr({ h: base.h, s: 25, l: 96 });
-  vars['--sidebar-muted'] = hslStr({ h: base.h, s: 14, l: 72 });
-  vars['--sidebar-border'] = hslStr({ h: base.h, s: 25, l: 96 });
-  vars['--sidebar-active'] = hslStr(acc);
-  vars['--sidebar-active-foreground'] = hslStr(hexToHsl(readableOn(accent)));
   vars['--chart-2'] = hslStr(mode === 'light' ? a[500] : a[400]);
   vars['--chart-3'] = hslStr(mode === 'light' ? p[300] : p[600]);
   for (const [k, v] of Object.entries(vars)) target.style.setProperty(k, v);

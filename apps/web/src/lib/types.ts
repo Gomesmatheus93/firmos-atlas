@@ -1,7 +1,8 @@
 import type { ModuleFlags, Role, TenantSettings, VerticalDefinition } from '@atlas/shared';
 
 export interface Branding {
-  slug: string;
+  /** null = marca da plataforma (login/cadastro sem empresa identificada) */
+  slug: string | null;
   systemName: string;
   companyName: string;
   tagline: string | null;
@@ -14,6 +15,7 @@ export interface Branding {
 }
 
 export interface TenantConfig extends Branding {
+  slug: string;
   id: string;
   vertical: VerticalDefinition;
   company: {

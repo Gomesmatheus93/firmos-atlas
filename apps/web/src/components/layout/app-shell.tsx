@@ -48,7 +48,7 @@ export function AppShell() {
 
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-stone-950/50 data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:hidden" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/50 data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:hidden" />
           <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-[280px] max-w-[85vw] shadow-lift data-[state=open]:animate-in data-[state=open]:slide-in-from-left lg:hidden">
             <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">Navegação principal</DialogPrimitive.Description>

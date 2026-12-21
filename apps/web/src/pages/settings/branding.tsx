@@ -19,9 +19,10 @@ import type { TenantConfig } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 const PRESETS: { name: string; primary: string; accent: string }[] = [
-  { name: 'Madeira', primary: '#5b3a1e', accent: '#d4a24c' },
+  { name: 'Azul Firmus', primary: '#2563eb', accent: '#0ea5e9' },
+  { name: 'Índigo', primary: '#4f46e5', accent: '#a855f7' },
   { name: 'Floresta', primary: '#166534', accent: '#84cc16' },
-  { name: 'Oceano', primary: '#1e3a8a', accent: '#38bdf8' },
+  { name: 'Madeira', primary: '#5b3a1e', accent: '#d4a24c' },
   { name: 'Grafite', primary: '#27272a', accent: '#f97316' },
   { name: 'Vinho', primary: '#7f1d1d', accent: '#f59e0b' },
   { name: 'Petróleo', primary: '#134e4a', accent: '#facc15' },
@@ -71,7 +72,7 @@ export function BrandingSettings() {
   const validHex = (h: string) => /^#[0-9a-fA-F]{6}$/.test(h);
   const primary = validHex(v.primaryColor) ? v.primaryColor : tenant.primaryColor;
   const ratio = contrastRatio(primary, '#ffffff');
-  const adjusted = ensureContrast(primary, '#fbfaf8', 4.5);
+  const adjusted = ensureContrast(primary, '#f8fafc', 4.5);
   const e = form.formState.errors;
 
   return (
@@ -84,7 +85,7 @@ export function BrandingSettings() {
         <CardContent>
           <form className="space-y-5" onSubmit={form.handleSubmit((b) => m.mutate(b))}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nome do sistema" required error={e.systemName?.message} hint="Ex.: Serraria Pro">
+              <Field label="Nome do sistema" required error={e.systemName?.message} hint="Nome exibido no menu, login e documentos">
                 <Input {...form.register('systemName')} />
               </Field>
               <Field label="Slogan / subtítulo" error={e.tagline?.message} hint="Aparece abaixo do nome">
@@ -241,7 +242,7 @@ function BrandPreview({
   return (
     <div ref={ref} className={cn('overflow-hidden rounded-xl border bg-background text-foreground shadow-card', mode === 'dark' && 'dark')} aria-label="Pré-visualização da marca">
       <div className="flex h-[360px]">
-        <div className="flex w-44 shrink-0 flex-col bg-sidebar p-3 text-sidebar-foreground">
+        <div className="flex w-44 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground">
           <div className="mb-4 flex items-center gap-2">
             <BrandMark logoUrl={logoUrl} name={name} className="h-7 w-7 text-xs" />
             <div className="min-w-0">
@@ -250,7 +251,7 @@ function BrandPreview({
             </div>
           </div>
           <p className="mb-1 px-2 text-[9px] font-semibold uppercase tracking-wider text-sidebar-muted/80">Menu principal</p>
-          <div className="mb-3 flex items-center gap-2 rounded-md bg-sidebar-active px-2 py-1.5 text-[11px] font-medium text-sidebar-active-foreground">
+          <div className="mb-3 flex items-center gap-2 rounded-md bg-sidebar-active/10 px-2 py-1.5 text-[11px] font-medium text-sidebar-active-foreground dark:bg-sidebar-active/15">
             <LayoutDashboard className="h-3.5 w-3.5" /> Visão geral
           </div>
           <p className="mb-1 px-2 text-[9px] font-semibold uppercase tracking-wider text-sidebar-muted/80">Operação</p>

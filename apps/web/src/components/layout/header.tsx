@@ -25,7 +25,7 @@ export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/70 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-card/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/70 lg:px-6">
       <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Abrir menu">
         <Menu className="!size-5" />
       </Button>
@@ -33,7 +33,7 @@ export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
       <button
         type="button"
         onClick={onSearch}
-        className="flex h-9 w-full max-w-md items-center gap-2 rounded-lg border bg-card px-3 text-sm text-muted-foreground shadow-soft transition-colors hover:bg-accent focus-ring"
+        className="flex h-9 w-full max-w-md items-center gap-2 rounded-lg border bg-muted/60 px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-ring"
         aria-label="Buscar (Ctrl+K)"
       >
         <Search className="h-4 w-4" aria-hidden />

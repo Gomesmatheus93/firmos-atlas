@@ -1,14 +1,14 @@
 import {
   BarChart3,
   Boxes,
-  DoorOpen,
   Factory,
   Hammer,
   LayoutDashboard,
   Package,
   Settings,
+  ShoppingBasket,
   ShoppingCart,
-  Trees,
+  Tag,
   Truck,
   Wallet,
   type LucideIcon,
@@ -37,8 +37,8 @@ export function buildNav(t: TenantConfig): NavGroup[] {
     {
       label: 'Operação',
       items: [
-        { to: '/compras', label: L.compras, icon: Trees, resource: 'compras', module: 'compras' },
-        { to: '/catalogo', label: L.catalogo, icon: DoorOpen, resource: 'catalogo', module: 'catalogo' },
+        { to: '/compras', label: L.compras, icon: ShoppingBasket, resource: 'compras', module: 'compras' },
+        { to: '/catalogo', label: L.catalogo, icon: Tag, resource: 'catalogo', module: 'catalogo' },
         { to: '/producao', label: L.producao, icon: Factory, resource: 'producao', module: 'producao', badgeKey: 'producao' },
         { to: '/estoque/materia-prima', label: L.estoque_mp, icon: Boxes, resource: 'estoque_mp', module: 'estoque_mp', badgeKey: 'estoque_mp' },
         { to: '/estoque/acabados', label: L.estoque_acabados, icon: Package, resource: 'estoque_acabados', module: 'estoque_acabados', badgeKey: 'estoque_acabados' },

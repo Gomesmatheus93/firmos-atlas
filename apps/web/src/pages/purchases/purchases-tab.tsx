@@ -45,6 +45,7 @@ interface PurchaseRow {
 
 export function PurchasesTab() {
   const t = useTenant();
+  const anyDims = t.vertical.materialKinds.some((k) => k.usesDimensions) && t.modules.estoque_mp;
   const { can } = useAuth();
   const canWrite = can('compras', 'write');
   const [params, setParams] = useSearchParams();
@@ -83,7 +84,7 @@ export function PurchasesTab() {
         </div>
       ),
     },
-    {
+    ...(anyDims ? [{
       id: 'volume',
       header: 'Volume',
       enableSorting: false,
@@ -92,7 +93,7 @@ export function PurchasesTab() {
         const v = row.original.items.filter((i) => i.material?.unit === 'm3').reduce((s, i) => s + i.volume, 0);
         return v > 0 ? formatQty(v, 'm3') : '—';
       },
-    },
+    } as ColumnDef<PurchaseRow, unknown>] : []),
     { accessorKey: 'total', header: 'Total', meta: { align: 'right' }, cell: ({ row }) => <span className="font-medium">{formatCurrency(row.original.total)}</span> },
     { accessorKey: 'status', header: 'Status', cell: ({ row }) => <StatusBadge value={row.original.status} meta={PURCHASE_STATUS_META} /> },
     {

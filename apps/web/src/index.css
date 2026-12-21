@@ -5,7 +5,7 @@
 /*
  * Design tokens. Os tons da marca (--brand-*, --primary, --sidebar*, --highlight, --chart-*)
  * são sobrescritos em runtime a partir das cores do tenant (src/lib/theme.ts).
- * Os neutros são "stone" (quentes), combinando com o universo da madeira.
+ * Os neutros são "slate" (frios), no padrão visual da Firmus.
  */
 @layer base {
   :root {
@@ -13,45 +13,46 @@
     --viz-1: #257de0;
     --viz-2: #f47230;
     --viz-3: #00b894;
-    --viz-grid: #e7e5e4;
+    --viz-grid: #e2e8f0;
     --radius: 0.625rem;
-    --background: 36 20% 98%;
-    --foreground: 24 10% 10%;
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 24 10% 10%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 24 10% 10%;
-    --secondary: 30 14% 95%;
-    --secondary-foreground: 24 10% 15%;
-    --muted: 30 14% 95%;
-    --muted-foreground: 25 6% 40%;
-    --accent: 30 16% 94%;
-    --accent-foreground: 24 10% 12%;
-    --border: 30 12% 89%;
-    --input: 30 10% 84%;
+    --popover-foreground: 222 47% 11%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 15%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 45%;
+    --accent: 214 40% 95%;
+    --accent-foreground: 222 47% 12%;
+    --border: 214 32% 91%;
+    --input: 214 28% 85%;
     --destructive: 0 72% 46%;
     --destructive-foreground: 0 0% 100%;
     --success: 152 60% 32%;
     --warning: 35 92% 42%;
 
-    --brand-50: 28 50% 97%; --brand-100: 28 50% 93%; --brand-200: 28 45% 85%; --brand-300: 28 45% 74%;
-    --brand-400: 28 45% 61%; --brand-500: 28 45% 49%; --brand-600: 28 45% 40%; --brand-700: 28 45% 32%;
-    --brand-800: 28 45% 24%; --brand-900: 28 45% 17%;
-    --primary: 28 51% 24%;
+    /* Azul Firmus (#2563EB) como padrão; sobrescrito em runtime pela marca do tenant */
+    --brand-50: 214 100% 97%; --brand-100: 214 95% 93%; --brand-200: 213 97% 87%; --brand-300: 212 96% 78%;
+    --brand-400: 213 94% 68%; --brand-500: 217 91% 60%; --brand-600: 221 83% 53%; --brand-700: 224 76% 48%;
+    --brand-800: 226 71% 40%; --brand-900: 224 64% 33%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --ring: 28 51% 34%;
-    --highlight: 39 62% 56%;
-    --highlight-foreground: 24 10% 10%;
-    --sidebar: 26 40% 14%;
-    --sidebar-foreground: 30 30% 96%;
-    --sidebar-muted: 30 15% 70%;
-    --sidebar-active: 39 62% 56%;
-    --sidebar-active-foreground: 24 10% 10%;
-    --sidebar-border: 30 30% 96%;
-    --chart-1: 28 45% 40%;
-    --chart-2: 39 62% 56%;
+    --ring: 221 83% 53%;
+    --highlight: 199 89% 48%;
+    --highlight-foreground: 0 0% 100%;
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 217 33% 17%;
+    --sidebar-muted: 215 16% 47%;
+    --sidebar-active: 221 83% 53%;
+    --sidebar-active-foreground: 221 83% 45%;
+    --sidebar-border: 214 32% 91%;
+    --chart-1: 221 83% 53%;
+    --chart-2: 199 89% 48%;
     --chart-3: 152 45% 38%;
-    --chart-4: 210 50% 50%;
+    --chart-4: 262 60% 58%;
     --chart-5: 0 60% 55%;
   }
 
@@ -59,21 +60,21 @@
     --viz-1: #338ced;
     --viz-2: #e76624;
     --viz-3: #00a888;
-    --viz-grid: #2a2725;
-    --background: 24 10% 6%;
-    --foreground: 30 15% 94%;
-    --card: 24 9% 9%;
-    --card-foreground: 30 15% 94%;
-    --popover: 24 9% 10%;
-    --popover-foreground: 30 15% 94%;
-    --secondary: 24 8% 14%;
-    --secondary-foreground: 30 15% 92%;
-    --muted: 24 8% 14%;
-    --muted-foreground: 30 8% 64%;
-    --accent: 24 8% 16%;
-    --accent-foreground: 30 15% 94%;
-    --border: 24 8% 18%;
-    --input: 24 8% 22%;
+    --viz-grid: #1e293b;
+    --background: 222 47% 5%;
+    --foreground: 210 40% 96%;
+    --card: 222 41% 8%;
+    --card-foreground: 210 40% 96%;
+    --popover: 222 41% 9%;
+    --popover-foreground: 210 40% 96%;
+    --secondary: 217 33% 14%;
+    --secondary-foreground: 210 40% 94%;
+    --muted: 217 33% 13%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 217 33% 15%;
+    --accent-foreground: 210 40% 96%;
+    --border: 217 30% 16%;
+    --input: 217 30% 22%;
     --destructive: 0 70% 58%;
     --success: 152 50% 48%;
     --warning: 38 90% 56%;

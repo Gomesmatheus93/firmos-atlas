@@ -11,16 +11,17 @@ Cada cliente (tenant) tem sua própria marca: nome, logo, cores, domínio e mód
 1. [Stack](#stack)
 2. [Rodando localmente (Fedora)](#rodando-localmente-fedora)
 3. [Credenciais de demonstração](#credenciais-de-demonstração)
-4. [Scripts](#scripts)
-5. [Estrutura de pastas](#estrutura-de-pastas)
-6. [Núcleo × setor](#núcleo--setor)
-7. [Criando um novo cliente (tenant)](#criando-um-novo-cliente-tenant)
-8. [Criando um novo setor](#criando-um-novo-setor)
-9. [Segurança e regras de acesso](#segurança-e-regras-de-acesso)
-10. [Testes](#testes)
-11. [Deploy](#deploy)
-12. [Decisões tomadas](#decisões-tomadas)
-13. [O que é simulado](#o-que-é-simulado)
+4. [Cadastro self-service e nichos](#cadastro-self-service-e-nichos)
+5. [Scripts](#scripts)
+6. [Estrutura de pastas](#estrutura-de-pastas)
+7. [Núcleo × setor](#núcleo--setor)
+8. [Criando um novo cliente (tenant)](#criando-um-novo-cliente-tenant)
+9. [Criando um novo setor](#criando-um-novo-setor)
+10. [Segurança e regras de acesso](#segurança-e-regras-de-acesso)
+11. [Testes](#testes)
+12. [Deploy](#deploy)
+13. [Decisões tomadas](#decisões-tomadas)
+14. [O que é simulado](#o-que-é-simulado)
 
 ---
 
@@ -31,7 +32,7 @@ Cada cliente (tenant) tem sua própria marca: nome, logo, cores, domínio e mód
 | Frontend | React 18, Vite, TypeScript, Tailwind, shadcn/Radix, React Router, TanStack Query e Table, react-hook-form + zod, Recharts, lucide, date-fns (pt-BR), sonner |
 | Backend | Fastify 5, Prisma 6, zod, JWT (access token de 15 min + refresh token em cookie httpOnly), bcrypt |
 | Banco | PostgreSQL 17 |
-| Monorepo | pnpm workspaces: `apps/web`, `apps/api`, `packages/shared`, `packages/verticals/serraria` |
+| Monorepo | pnpm workspaces: `apps/web`, `apps/api`, `packages/shared`, `packages/verticals` |
 | Testes | Vitest (API, contra um banco `_test` real) |
 
 Toda a interface, as mensagens de erro e os formatos (moeda, data, CPF/CNPJ) estão em **pt-BR**.
@@ -77,7 +78,7 @@ pnpm db:seed                                 # 2 empresas com 12 meses de opera�
 pnpm dev                                     # API em :3333 e web em :5173
 ```
 
-Acesse `http://localhost:5173/login?empresa=serraria-pro`.
+Acesse `http://localhost:5173/login` (entrar) ou `http://localhost:5173/cadastro` (criar uma empresa nova escolhendo o nicho).
 
 > O seed **apaga e recria** as duas empresas de demonstração. Não rode em produção.
 
@@ -85,8 +86,10 @@ Acesse `http://localhost:5173/login?empresa=serraria-pro`.
 
 | Empresa | URL | Usuário | Senha |
 |---|---|---|---|
-| Serraria Pro (marca marrom) | `/login?empresa=serraria-pro` | `admin@serraria.com` | `admin123` |
-| Verde Vale (marca verde, modo escuro bom para demo) | `/login?empresa=verde-vale` | `admin@serraria.com` | `admin123` |
+| Serraria Pro (azul Firmus, marca padrão) | `/login` | `admin@serraria.com` | `admin123` |
+| Verde Vale (marca verde: exemplo de white label) | `/login` | `admin@serraria.com` | `admin123` |
+
+Como `admin@serraria.com` existe nas duas empresas, o login pergunta qual abrir.
 
 Cada empresa também tem um usuário por perfil, com senha `demo123`:
 
@@ -97,7 +100,37 @@ Cada empresa também tem um usuário por perfil, com senha `demo123`:
 | Vendedor | `vendedor@serraria.com` | `vendedor@verdevale.com` |
 | Financeiro | `financeiro@serraria.com` | `financeiro@verdevale.com` |
 
-O mesmo e-mail pode existir em empresas diferentes. A empresa é identificada pelo domínio de acesso ou pelo parâmetro `?empresa=`.
+O mesmo e-mail pode existir em empresas diferentes. O login é só e-mail e senha:
+
+- se a senha confere em **uma** empresa, entra direto;
+- se confere em **mais de uma**, a tela mostra a lista para escolher (a API responde `409 ESCOLHER_EMPRESA`);
+- num domínio próprio do cliente, ou com `?empresa=<slug>` na URL, o login fica restrito àquela empresa e já mostra a marca dela.
+
+## Cadastro self-service e nichos
+
+Em `/cadastro` qualquer pessoa cria a própria empresa em dois passos:
+
+1. **Escolhe o nicho**, agrupado em Indústria sob encomenda, Comércio, Prestação de serviços e Alimentos.
+2. **Informa empresa, nome, e-mail e senha.** A empresa nasce com a marca Firmus (azul `#2563EB`), os módulos, rótulos, categorias e materiais sugeridos do nicho, e a pessoa entra como administradora.
+
+| Nicho | Grupo | O que muda |
+|---|---|---|
+| Serraria e esquadrias de madeira | Indústria | madeira em m³ com dimensões, produção, entrega e instalação |
+| Marcenaria e móveis planejados | Indústria | chapas e ferragens; instalação vira "Montagem" |
+| Serralheria | Indústria | perfis e chapas, produção e instalação |
+| Vidraçaria | Indústria | vidro em m², perfis de alumínio, instalação |
+| Comércio e loja | Comércio | sem produção e sem estoque de matéria-prima; compra de mercadoria para revenda |
+| Prestação de serviços | Serviços | sem produção/estoque de MP/entregas; "Ordens de serviço"; itens de serviço |
+| Alimentos | Alimentos | ingredientes em kg e embalagens; produção, sem instalação |
+
+Recursos do núcleo que os nichos usam:
+
+- **Mercadoria para revenda:** a compra pode ter item de material (estoque de matéria-prima) **ou** de produto (estoque de acabados, com custo médio de compra). Ao receber, os pedidos que aguardavam aquele produto são reservados automaticamente, por ordem de aprovação.
+- **Produto de serviço** (`isService`): não tem estoque nem ficha técnica, não gera ordem de produção e conta como entregue na entrega do pedido.
+- **Sem módulo de produção:** a aprovação do pedido só reserva o que há em estoque; o restante aguarda compra.
+- **Relatórios** aparecem conforme os módulos ligados e o nicho (ex.: custo médio por m³ só para nichos com material medido em m³).
+
+Tudo continua ajustável em **Configurações**: módulos, cores, logo e nome do sistema (white label).
 
 ## Scripts
 
@@ -133,7 +166,7 @@ apps/
       lib/                api, auth, tema white label, navegação
 packages/
   shared/                 contratos comuns: schemas zod, permissões, status, formatação
-  verticals/serraria/     definição do setor "serraria" (vocabulário, listas, etapas)
+  verticals/              definição dos nichos (src/<nicho>.ts): vocabulário, listas, etapas, módulos
 docker-compose.yml        banco (sempre) + api/web (profile "full")
 ```
 
@@ -141,7 +174,7 @@ docker-compose.yml        banco (sempre) + api/web (profile "full")
 
 O **núcleo** (`apps/*` e `packages/shared`) é genérico: compras, estoque, ficha técnica, produção, vendas, serviços de campo, financeiro, relatórios, usuários, auditoria e white label. Nada no núcleo conhece termos como "madeira" ou "porta".
 
-O **setor** (`packages/verticals/<id>`) implementa o contrato `VerticalDefinition` (`packages/shared/src/vertical.ts`):
+O **setor/nicho** (`packages/verticals/src/<id>.ts`) implementa o contrato `VerticalDefinition` (`packages/shared/src/vertical.ts`):
 
 - **rótulos** dos módulos e das entidades (ex.: "Compras de madeira", "Portas e janelas");
 - **tipos e formas de material** (madeira em m³ com dimensões; insumo em unidades);
@@ -180,10 +213,10 @@ O resto (logo, dados fiscais, numeração de documentos, juros e multa, módulos
 
 ## Criando um novo setor
 
-1. Copie `packages/verticals/serraria` para `packages/verticals/<novo>` e renomeie o pacote (`@atlas/vertical-<novo>`).
-2. Preencha o `VerticalDefinition`. O TypeScript aponta o que falta.
-3. Registre o setor em `apps/api/src/verticals.ts` e adicione a dependência em `apps/api/package.json`.
-4. Crie clientes com `pnpm tenant:create --setor <novo>`.
+1. Copie um nicho parecido em `packages/verticals/src/` (ex.: `comercio.ts`) para `<novo>.ts`.
+2. Preencha o `VerticalDefinition`: grupo, descrição, exemplos, ícone (nome do lucide), rótulos, tipos de material, módulos e padrões do pedido. O TypeScript aponta o que falta.
+3. Inclua-o na lista `VERTICALS` de `packages/verticals/src/index.ts`. Ele passa a aparecer no `/cadastro` automaticamente.
+4. Para criar clientes pela linha de comando: `pnpm tenant:create --setor <novo>`.
 
 Se o setor precisar de uma regra que o núcleo não tem, implemente-a no núcleo de forma genérica, controlada por uma opção do contrato. Não crie um `if (setor === …)`.
 
@@ -289,6 +322,7 @@ Pontos que o pedido original deixava em aberto e como foram resolvidos:
 
 ## O que é simulado
 
+- **E-mail de boas-vindas no cadastro:** não é enviado (não há provedor de e-mail).
 - **"Esqueci minha senha":** o link de redefinição é **escrito no log da API** (console), não enviado por e-mail. Para enviar de verdade, implemente um provedor SMTP ou de API de e-mail no ponto marcado em `apps/api/src/routes/auth.ts`.
 - **"Cobrar" pelo WhatsApp:** abre o WhatsApp Web ou o app com a mensagem pronta (`wa.me`). Não existe integração com a API oficial do WhatsApp.
 - **Upload de arquivos:** é real, mas grava no disco do servidor (`apps/api/uploads`), não em um storage em nuvem.
