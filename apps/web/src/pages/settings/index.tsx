@@ -36,7 +36,7 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Configurações" description="Marca, empresa, usuários, cadastros auxiliares e preferências." breadcrumbs={[{ label: 'Administração' }, { label: 'Configurações' }]} />
       <Tabs value={current} onValueChange={(v) => setParams({ aba: v }, { replace: true })}>
-        <TabsList className="h-auto flex-wrap justify-start">
+        <TabsList>
           {tabs.map((x) => (
             <TabsTrigger key={x.id} value={x.id}>
               <x.icon /> {x.label}

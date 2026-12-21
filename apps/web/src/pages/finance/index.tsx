@@ -52,7 +52,7 @@ export default function FinancePage() {
     <>
       <PageHeader title={title} description="Contas a receber e a pagar, baixas com multa e juros, fluxo de caixa e extrato por conta." breadcrumbs={[{ label: 'Administração' }, { label: title }]} />
       <Tabs value={tab} onValueChange={(v) => go(v)}>
-        <TabsList className="max-w-full overflow-x-auto">
+        <TabsList>
           <TabsTrigger value="visao"><LayoutGrid /> Visão geral</TabsTrigger>
           <TabsTrigger value="receber"><ArrowDownCircle /> A receber</TabsTrigger>
           <TabsTrigger value="pagar"><ArrowUpCircle /> A pagar</TabsTrigger>

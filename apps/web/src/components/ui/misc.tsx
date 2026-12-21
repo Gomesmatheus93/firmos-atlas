@@ -130,7 +130,7 @@ PopoverContent.displayName = 'PopoverContent';
 export const Tabs = TabsPrimitive.Root;
 export const TabsList = ({ className, ...p }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>) => (
   <TabsPrimitive.List
-    className={cn('inline-flex h-9 items-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground overflow-x-auto max-w-full scrollbar-thin', className)}
+    className={cn('inline-flex min-h-9 max-w-full flex-wrap items-center justify-start gap-1 rounded-lg bg-muted p-1 text-muted-foreground', className)}
     {...p}
   />
 );
