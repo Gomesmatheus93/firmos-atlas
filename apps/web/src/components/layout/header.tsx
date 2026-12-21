@@ -1,11 +1,11 @@
 import * as React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Bell, KeyRound, LogOut, Menu, Monitor, Moon, Search, Sun, AlertTriangle, AlertCircle, Info } from 'lucide-react';
+import { Bell, BellRing, ChevronDown, Factory, FileText, KeyRound, LogOut, Menu, Monitor, Moon, Plus, Search, ShoppingBasket, Sun, Tag, UserPlus, Wallet, AlertTriangle, AlertCircle, Info, type LucideIcon } from 'lucide-react';
 import { changePasswordSchema, ROLE_LABELS } from '@atlas/shared';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useTenant } from '@/lib/auth';
 import { useThemeMode } from '@/lib/theme-mode';
 import { useAlerts } from '@/hooks/use-alerts';
 import { useApiMutation } from '@/hooks/use-api-mutation';
@@ -25,31 +25,33 @@ export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-card/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/70 lg:px-6">
-      <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Abrir menu">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b bg-card/80 px-4 backdrop-blur-md supports-[backdrop-filter]:bg-card/70 sm:gap-3 lg:px-8">
+      <Button variant="ghost" size="icon" className="rounded-xl lg:hidden" onClick={onMenu} aria-label="Abrir menu">
         <Menu className="!size-5" />
       </Button>
 
       <button
         type="button"
         onClick={onSearch}
-        className="flex h-9 w-full max-w-md items-center gap-2 rounded-lg border bg-muted/60 px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-ring"
+        className="group flex h-10 w-full min-w-0 max-w-md items-center gap-2.5 rounded-xl border border-transparent bg-muted/70 px-3.5 text-sm text-muted-foreground transition-all hover:border-border hover:bg-card hover:shadow-soft focus-ring"
         aria-label="Buscar (Ctrl+K)"
       >
-        <Search className="h-4 w-4" aria-hidden />
-        <span className="truncate">Buscar ou criar…</span>
-        <span className="ml-auto hidden items-center gap-0.5 sm:flex">
+        <Search className="h-4 w-4 shrink-0 transition-colors group-hover:text-primary" aria-hidden />
+        <span className="truncate">Buscar clientes, pedidos, produtos…</span>
+        <span className="ml-auto hidden items-center gap-0.5 lg:flex">
           <Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd>
           <Kbd>K</Kbd>
         </span>
       </button>
 
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-1.5">
+        <QuickCreate />
         <Notifications />
         <DropdownMenu>
           <Tooltip content="Tema">
+            {/* no celular o tema fica no menu do usuário */}
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Alternar tema">
+              <Button variant="ghost" size="icon" className="hidden h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground sm:inline-flex" aria-label="Alternar tema">
                 {mode === 'dark' ? <Moon /> : <Sun />}
               </Button>
             </DropdownMenuTrigger>
@@ -74,22 +76,31 @@ export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className="ml-1 flex items-center gap-2 rounded-lg p-1 pr-2 transition-colors hover:bg-accent focus-ring" aria-label="Menu do usuário">
-              <Avatar>
-                <AvatarFallback>{initials(user?.name ?? '?')}</AvatarFallback>
+            <button type="button" className="ml-1 flex items-center gap-2.5 rounded-xl border border-transparent p-1 pr-2 transition-all hover:border-border hover:bg-card hover:shadow-soft focus-ring sm:border-l-border sm:pl-3" aria-label="Menu do usuário">
+              <Avatar className="h-9 w-9">
+                <AvatarFallback className="bg-gradient-to-br from-primary to-highlight text-white">{initials(user?.name ?? '?')}</AvatarFallback>
               </Avatar>
               <span className="hidden text-left md:block">
-                <span className="block max-w-[140px] truncate text-sm font-medium leading-tight">{user?.name}</span>
+                <span className="block max-w-[140px] truncate text-sm font-semibold leading-tight">{user?.name}</span>
                 <span className="block text-xs leading-tight text-muted-foreground">{user ? ROLE_LABELS[user.role] : ''}</span>
               </span>
+              <ChevronDown className="hidden h-4 w-4 text-muted-foreground md:block" aria-hidden />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56">
-            <DropdownMenuLabel className="font-normal">
-              <p className="truncate text-sm font-medium text-foreground">{user?.name}</p>
-              <p className="truncate text-xs">{user?.email}</p>
+          <DropdownMenuContent className="w-64">
+            <DropdownMenuLabel className="flex items-center gap-3 font-normal">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-highlight text-xs font-bold text-white" aria-hidden>
+                {initials(user?.name ?? '?')}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-foreground">{user?.name}</span>
+                <span className="block truncate text-xs">{user?.email}</span>
+              </span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem className="sm:hidden" onSelect={() => setPref(mode === 'dark' ? 'light' : 'dark')}>
+              {mode === 'dark' ? <Sun /> : <Moon />} {mode === 'dark' ? 'Tema claro' : 'Tema escuro'}
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setPwOpen(true)}>
               <KeyRound /> Alterar senha
             </DropdownMenuItem>
@@ -104,38 +115,78 @@ export function Header({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
   );
 }
 
+/** Botão "Novo": atalhos de criação conforme permissões e módulos ligados da empresa. */
+function QuickCreate() {
+  const { can } = useAuth();
+  const t = useTenant();
+  const navigate = useNavigate();
+  const m = t.modules;
+  const L = t.vertical.labels;
+  const items: { label: string; to: string; icon: LucideIcon; ok: boolean }[] = [
+    { label: 'Novo pedido / orçamento', to: '/vendas?novo=pedido', icon: FileText, ok: m.vendas && can('vendas', 'write') },
+    { label: 'Novo cliente', to: '/vendas?aba=clientes&novo=cliente', icon: UserPlus, ok: m.vendas && can('vendas', 'write') },
+    { label: `Nova ${L.purchase.toLowerCase()}`, to: '/compras?novo=compra', icon: ShoppingBasket, ok: m.compras && can('compras', 'write') },
+    { label: 'Nova ordem de produção', to: '/producao?novo=op', icon: Factory, ok: m.producao && can('producao', 'write') },
+    { label: `Novo ${L.product.toLowerCase()}`, to: '/catalogo?novo=produto', icon: Tag, ok: m.catalogo && can('catalogo', 'write') },
+    { label: 'Novo lançamento financeiro', to: '/financeiro?novo=lancamento', icon: Wallet, ok: m.financeiro && can('financeiro', 'write') },
+  ].filter((i) => i.ok);
+  if (!items.length) return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button className="h-10 rounded-xl px-3 sm:px-4" aria-label="Criar novo">
+          <Plus /> <span className="hidden sm:inline">Novo</span>
+          <ChevronDown className="hidden opacity-80 sm:block" aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel>Criar</DropdownMenuLabel>
+        {items.map((i) => (
+          <DropdownMenuItem key={i.to} onSelect={() => navigate(i.to)}>
+            <i.icon /> {i.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function Notifications() {
   const { data } = useAlerts();
   const items = data?.items ?? [];
   const Icon = { danger: AlertCircle, warning: AlertTriangle, info: Info };
-  const color = { danger: 'text-destructive', warning: 'text-warning', info: 'text-sky-600' };
+  const color = { danger: 'bg-destructive/10 text-destructive', warning: 'bg-warning/10 text-warning', info: 'bg-sky-500/10 text-sky-600' };
   return (
     <Popover>
       <Tooltip content="Alertas">
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon" className="relative" aria-label={`Alertas (${items.length})`}>
-            <Bell />
+          <Button variant="ghost" size="icon" className="relative h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground" aria-label={`Alertas (${items.length})`}>
+            {items.length > 0 ? <BellRing /> : <Bell />}
             {items.length > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
+              <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white ring-2 ring-card">
                 {items.length > 9 ? '9+' : items.length}
               </span>
             )}
           </Button>
         </PopoverTrigger>
       </Tooltip>
-      <PopoverContent align="end" className="w-[22rem] p-0">
-        <div className="flex items-center justify-between border-b px-4 py-3">
-          <p className="text-sm font-semibold">Alertas</p>
-          <span className="text-xs text-muted-foreground">{items.length} pendente(s)</span>
+      <PopoverContent align="end" className="w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl p-0">
+        <div className="flex items-center justify-between border-b bg-muted/30 px-4 py-3">
+          <p className="font-display text-base font-bold">Alertas</p>
+          <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', items.length ? 'bg-destructive/10 text-destructive' : 'bg-success/10 text-success')}>
+            {items.length} {items.length === 1 ? 'pendência' : 'pendências'}
+          </span>
         </div>
         <ul className="max-h-96 overflow-y-auto p-1 scrollbar-thin">
-          {items.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted-foreground">Tudo em dia por aqui. 🎉</li>}
+          {items.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted-foreground">Tudo em dia por aqui.</li>}
           {items.slice(0, 30).map((a) => {
             const I = Icon[a.severity];
             return (
               <li key={a.id}>
-                <Link to={a.href} className="flex gap-3 rounded-md px-3 py-2 transition-colors hover:bg-accent focus-ring">
-                  <I className={cn('mt-0.5 h-4 w-4 shrink-0', color[a.severity])} aria-hidden />
+                <Link to={a.href} className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-accent focus-ring">
+                  <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', color[a.severity])}>
+                    <I className="h-4 w-4" aria-hidden />
+                  </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-medium">{a.title}</span>
                     <span className="block text-xs text-muted-foreground">{a.description}</span>
