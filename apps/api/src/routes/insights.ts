@@ -150,7 +150,7 @@ async function buildAlerts(ctx: Ctx) {
     const pay = pick(group, 'PAGAR');
     const due = pick(soon, 'PAGAR');
     counts.financeiro = rec.n + pay.n;
-    if (rec.n) items.push({ id: 'fin-rec', type: 'financeiro', severity: 'danger', title: `${plural(rec.n, 'conta a receber vencida', 'contas a receber vencidas')}`, description: `${brl(rec.v)} em aberto`, href: '/financeiro?aba=receber&f=VENCIDO' });
+    if (rec.n) items.push({ id: 'fin-rec', type: 'financeiro', severity: 'danger', title: `${plural(rec.n, 'conta a receber vencida', 'contas a receber vencidas')}`, description: `${brl(rec.v)} em aberto`, href: '/financeiro?aba=cobrancas' });
     if (pay.n) items.push({ id: 'fin-pay', type: 'financeiro', severity: 'danger', title: `${plural(pay.n, 'conta a pagar vencida', 'contas a pagar vencidas')}`, description: `${brl(pay.v)} em aberto`, href: '/financeiro?aba=pagar&f=VENCIDO' });
     if (due.n) items.push({ id: 'fin-soon', type: 'financeiro', severity: 'warning', title: `${plural(due.n, 'conta a pagar vence', 'contas a pagar vencem')} em até 3 dias`, description: `${brl(due.v)} no total`, href: '/financeiro?aba=pagar&f=A_VENCER' });
   }
@@ -298,7 +298,7 @@ export async function insightRoutes(app: FastifyInstance) {
         value: r2((overdue._sum.amount?.toNumber() ?? 0) - (overdue._sum.paidAmount?.toNumber() ?? 0)),
         format: 'money',
         hint: `${plural(overdue._count, 'título', 'títulos')} em aberto com vencimento anterior a hoje.`,
-        href: '/financeiro?aba=receber&f=VENCIDO',
+        href: '/financeiro?aba=cobrancas',
         tone: overdue._count ? 'danger' : undefined,
       });
     }

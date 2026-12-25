@@ -91,6 +91,17 @@ Acesse `http://localhost:5173/login` (entrar) ou `http://localhost:5173/cadastro
 
 Como `admin@serraria.com` existe nas duas empresas, o login pergunta qual abrir.
 
+### Demonstração de perfumaria
+
+Para apresentar o sistema a quem revende perfumes, há uma empresa de demonstração pronta, com perfumes, estoque (entradas, vendas, avaria e brinde), clientes e vendas à vista e no fiado, algumas em atraso:
+
+```bash
+pnpm --filter @atlas/api demo:perfumaria
+# opcional: --email outro@exemplo.com --senha "outra-senha" --empresa "Nome da loja"
+```
+
+Login: `perfumaria@demo.com` / `perfume123` (empresa "Essência Perfumaria"). O comando **não apaga nada**: só cria a empresa de demonstração e, se ela já existir, avisa e sai. Pode rodar no servidor (console do container, pasta `/app/apps/api`: `pnpm demo:perfumaria`). Os telefones dos clientes usam o DDD 00, que não existe, para o botão "Cobrar" não abrir conversa com ninguém real; para mostrar a mensagem, troque o WhatsApp de um cliente pelo seu número.
+
 Cada empresa também tem um usuário por perfil, com senha `demo123`:
 
 | Perfil | Serraria São José | Verde Vale |
@@ -120,6 +131,7 @@ Em `/cadastro` qualquer pessoa cria a própria empresa em dois passos:
 | Serralheria | Indústria | perfis e chapas, produção e instalação |
 | Vidraçaria | Indústria | vidro em m², perfis de alumínio, instalação |
 | Comércio e loja | Comércio | sem produção e sem estoque de matéria-prima; compra de mercadoria para revenda |
+| Perfumaria e cosméticos | Comércio | revenda de perfumes: frasco/ml/kit, categorias de perfume, "Crediário (fiado)" nas formas de pagamento, "Financeiro e cobranças" |
 | Prestação de serviços | Serviços | sem produção/estoque de MP/entregas; "Ordens de serviço"; itens de serviço |
 | Alimentos | Alimentos | ingredientes em kg e embalagens; produção, sem instalação |
 
@@ -128,6 +140,7 @@ Recursos do núcleo que os nichos usam:
 - **Mercadoria para revenda:** a compra pode ter item de material (estoque de matéria-prima) **ou** de produto (estoque de acabados, com custo médio de compra). Ao receber, os pedidos que aguardavam aquele produto são reservados automaticamente, por ordem de aprovação.
 - **Produto de serviço** (`isService`): não tem estoque nem ficha técnica, não gera ordem de produção e conta como entregue na entrega do pedido.
 - **Sem módulo de produção:** a aprovação do pedido só reserva o que há em estoque; o restante aguarda compra.
+- **Cobranças** (Financeiro → Cobranças): quem está devendo, agrupado por cliente, com valor em atraso e há quantos dias, o que vence hoje e nos próximos 7 dias. Cada parcela tem o botão "Receber" (baixa com multa e juros) e cada cliente o botão "Cobrar", que abre o WhatsApp com a mensagem pronta.
 - **Relatórios** aparecem conforme os módulos ligados e o nicho (ex.: custo médio por m³ só para nichos com material medido em m³).
 
 Tudo continua ajustável em **Configurações**: módulos, cores, logo e nome do sistema (white label).

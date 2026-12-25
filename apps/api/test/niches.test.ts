@@ -122,3 +122,51 @@ describe('Serviços: sem estoque nem produção', () => {
     expect((await api.post('/production-orders', { productId: service.id, quantity: 1 })).status).toBe(403); // módulo produção desligado
   });
 });
+
+describe('Perfumaria: estoque, fiado e cobranças', () => {
+  it('aparece no cadastro, nasce com o vocabulário do nicho e agrupa quem está devendo', async () => {
+    const list = (await app.inject({ method: 'GET', url: '/api/public/verticals' })).json();
+    expect(list.verticals.find((v: { id: string }) => v.id === 'perfumaria')?.group).toBe('comercio');
+
+    const { api, tenant } = await signup('perfumaria', 'Perfumaria Teste', 'dona@perfumaria.test');
+    expect(tenant.vertical.labels.modules.financeiro).toBe('Financeiro e cobranças');
+    expect(tenant.modules.producao).toBe(false);
+    expect(tenant.settings.paymentMethods).toContain('Crediário (fiado)');
+
+    const supplier = (await api.post('/suppliers', { name: 'Distribuidora de Perfumes' })).body;
+    const perfume = (await api.post('/products', { sku: 'P-1', name: 'Perfume 100 ml', category: 'Perfume feminino', salePrice: 200 })).body;
+    const p = (await api.post('/purchases', { supplierId: supplier.id, date: daysFromToday(0), firstDueDate: daysFromToday(30), items: [{ productId: perfume.id, quantity: 10, volume: 10, unitPrice: 90 }] })).body;
+    await api.post(`/purchases/${p.id}/receive`, {});
+
+    const sell = async (name: string, dueOffsets: number[]) => {
+      const c = (await api.post('/customers', { type: 'PF', name, whatsapp: '00900000001' })).body;
+      const o = (await api.post('/sales-orders', { customerId: c.id, issueDate: daysFromToday(0), paymentMethod: 'Crediário (fiado)', installments: dueOffsets.length, items: [{ productId: perfume.id, quantity: 1, unitPrice: 200 }] })).body;
+      expect((await api.post(`/sales-orders/${o.id}/approve`, {})).status).toBe(200);
+      expect((await api.post(`/sales-orders/${o.id}/pickup`, {})).status).toBe(200);
+      const ts = await prisma.financialTitle.findMany({ where: { salesOrderId: o.id }, orderBy: { installment: 'asc' } });
+      for (const [i, t] of ts.entries()) await prisma.financialTitle.update({ where: { id: t.id }, data: { dueDate: new Date(`${daysFromToday(dueOffsets[i]!)}T00:00:00Z`) } });
+    };
+    await sell('Atrasada', [-10, 20]);
+    await sell('Vence Hoje', [0]);
+    await sell('Na Semana', [3]);
+    await sell('Em Dia', [25]);
+
+    // saída do estoque pela venda
+    expect((await prisma.finishedGoodStock.findFirstOrThrow({ where: { productId: perfume.id } })).quantity).toBe(6);
+
+    const r = await api.get('/finance/collections');
+    expect(r.status).toBe(200);
+    expect(r.body.customers.map((c: { customer: { name: string }; status: string }) => [c.customer.name, c.status])).toEqual([
+      ['Atrasada', 'ATRASADO'],
+      ['Vence Hoje', 'HOJE'],
+      ['Na Semana', 'SEMANA'],
+      ['Em Dia', 'EM_DIA'],
+    ]);
+    expect(r.body.customers[0].daysLate).toBe(10);
+    expect(r.body.summary).toMatchObject({ overdue: 100, dueToday: 200, dueWeek: 200, open: 800, overdueCustomers: 1, customers: 4 });
+
+    // vencendo hoje NÃO é vencido
+    const today = (await api.get('/titles?kind=RECEBER&pageSize=50')).body.data.find((t: { customer: { name: string } }) => t.customer.name === 'Vence Hoje');
+    expect(today.overdue).toBe(false);
+  });
+});

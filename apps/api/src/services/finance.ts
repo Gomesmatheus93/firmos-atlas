@@ -20,8 +20,11 @@ export function addMonths(d: Date, n: number) {
   return r;
 }
 
+/** "aaaa-mm-dd" de uma data. Compara só o dia: colunas @db.Date vêm à meia-noite UTC e o "hoje" do sistema ao meio-dia. */
+export const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+
 export function isOverdue(t: { status: string; dueDate: Date }, today = todayDateOnly()) {
-  return (t.status === 'ABERTO' || t.status === 'PARCIAL') && t.dueDate < today;
+  return (t.status === 'ABERTO' || t.status === 'PARCIAL') && dayKey(t.dueDate) < dayKey(today);
 }
 
 /**

@@ -6,7 +6,7 @@ import { guard } from '../context';
 import { notFound } from '../errors';
 import { addDays, contains, orderBy, pageArgs, parseList, toDateOnly, todayDateOnly } from '../lib/http';
 import { tenantSettings } from '../tenants';
-import { accountBalances, cancelTitle, cashflow, createTitles, isOverdue, payTitle, reversePayment, suggestCharges, updateTitle } from '../services/finance';
+import { accountBalances, cancelTitle, dayKey, cashflow, createTitles, isOverdue, payTitle, reversePayment, suggestCharges, updateTitle } from '../services/finance';
 
 const titleInclude = {
   customer: { select: { id: true, name: true, whatsapp: true, phone: true } },
@@ -83,6 +83,67 @@ export async function financeRoutes(app: FastifyInstance) {
   app.post('/titles/:id/pay', { preHandler: guard('financeiro', 'write') }, async (req) => payTitle(req.ctx.db, req.ctx, (req.params as { id: string }).id, paymentSchema.parse(req.body)));
   app.post('/titles/:id/cancel', { preHandler: guard('financeiro', 'write') }, async (req) => cancelTitle(req.ctx.db, req.ctx, (req.params as { id: string }).id));
   app.delete('/payments/:id', { preHandler: guard('financeiro', 'write') }, async (req) => reversePayment(req.ctx.db, req.ctx, (req.params as { id: string }).id));
+
+  /**
+   * Cobranças: quem está devendo, agrupado por cliente. Prioriza quem está em atraso
+   * (mais dias primeiro), depois o que vence hoje e nos próximos 7 dias.
+   */
+  app.get('/finance/collections', { preHandler: guard('financeiro') }, async (req) => {
+    const today = dayKey(todayDateOnly());
+    const in7 = dayKey(addDays(todayDateOnly(), 7));
+    const titles = await req.ctx.db.financialTitle.findMany({
+      where: { deletedAt: null, kind: 'RECEBER', status: { in: ['ABERTO', 'PARCIAL'] }, customerId: { not: null } },
+      include: titleInclude,
+      orderBy: { dueDate: 'asc' },
+    });
+    const DAY = 864e5;
+    type Row = {
+      customer: NonNullable<(typeof titles)[number]['customer']>;
+      open: number;
+      overdue: number;
+      dueToday: number;
+      dueWeek: number;
+      daysLate: number;
+      nextDue: Date | null;
+      titles: ReturnType<typeof withDerived<(typeof titles)[number]>>[];
+    };
+    const byCustomer = new Map<string, Row>();
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    for (const t of titles) {
+      const c = t.customer!;
+      const row = byCustomer.get(c.id) ?? { customer: c, open: 0, overdue: 0, dueToday: 0, dueWeek: 0, daysLate: 0, nextDue: null, titles: [] };
+      const rem = t.amount.toNumber() - t.paidAmount.toNumber();
+      row.open += rem;
+      const due = dayKey(t.dueDate);
+      if (due < today) {
+        row.overdue += rem;
+        row.daysLate = Math.max(row.daysLate, Math.round((Date.parse(today) - Date.parse(due)) / DAY));
+      } else {
+        if (due === today) row.dueToday += rem;
+        else if (due <= in7) row.dueWeek += rem;
+        if (!row.nextDue) row.nextDue = t.dueDate;
+      }
+      row.titles.push(withDerived(t));
+      byCustomer.set(c.id, row);
+    }
+    const status = (r: Row): 'ATRASADO' | 'HOJE' | 'SEMANA' | 'EM_DIA' => (r.overdue > 0 ? 'ATRASADO' : r.dueToday > 0 ? 'HOJE' : r.dueWeek > 0 ? 'SEMANA' : 'EM_DIA');
+    const rank = { ATRASADO: 0, HOJE: 1, SEMANA: 2, EM_DIA: 3 } as const;
+    const customers = [...byCustomer.values()]
+      .map((r) => ({ ...r, open: r2(r.open), overdue: r2(r.overdue), dueToday: r2(r.dueToday), dueWeek: r2(r.dueWeek), status: status(r) }))
+      .sort((a, b) => rank[a.status] - rank[b.status] || b.daysLate - a.daysLate || (a.nextDue?.getTime() ?? 0) - (b.nextDue?.getTime() ?? 0));
+    const sum = (k: 'open' | 'overdue' | 'dueToday' | 'dueWeek') => r2(customers.reduce((s, c) => s + c[k], 0));
+    return {
+      summary: {
+        open: sum('open'),
+        overdue: sum('overdue'),
+        overdueCustomers: customers.filter((c) => c.status === 'ATRASADO').length,
+        dueToday: sum('dueToday'),
+        dueWeek: sum('dueWeek'),
+        customers: customers.length,
+      },
+      customers,
+    };
+  });
 
   app.get('/finance/summary', { preHandler: guard('financeiro') }, async (req) => {
     const db = req.ctx.db;

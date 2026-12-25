@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, ArrowRight, Building2, CakeSlice, Check, Hammer, PanelsTopLeft, Sofa, Store, Trees, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, CakeSlice, Check, Hammer, PanelsTopLeft, Sofa, SprayCan, Store, Trees, Wrench, type LucideIcon } from 'lucide-react';
 import { signupSchema, type ModuleFlags, type SignupInput, type VerticalGroup } from '@atlas/shared';
 import { useAuth } from '@/lib/auth';
 import { ApiError, get } from '@/lib/api';
@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { AuthLayout } from './auth-layout';
 
 /** Ícones dos nichos (o nome vem do setor, em packages/verticals). */
-const ICONS: Record<string, LucideIcon> = { Trees, Sofa, Hammer, PanelsTopLeft, Store, Wrench, CakeSlice };
+const ICONS: Record<string, LucideIcon> = { Trees, Sofa, Hammer, PanelsTopLeft, Store, SprayCan, Wrench, CakeSlice };
 
 interface NicheOption {
   id: string;
